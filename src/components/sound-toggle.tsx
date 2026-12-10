@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
@@ -18,17 +18,24 @@ export function SoundToggle() {
       accessibilityRole="switch"
       accessibilityState={{ checked: soundOn }}
       accessibilityLabel={soundOn ? t.soundOnLabel : t.soundOffLabel}
+      accessibilityHint={t.a11y.soundHint}
       hitSlop={8}
-      style={({ pressed }) => [styles.button, !soundOn && styles.off, pressed && { opacity: 0.6 }]}>
-      <Text style={[styles.text, !soundOn && styles.textOff]}>♪</Text>
+      style={({ pressed }) => [styles.target, pressed && { opacity: 0.6 }]}>
+      {/* 44pt touch area around a smaller pill */}
+      <View style={[styles.button, !soundOn && styles.off]}>
+        <Text style={[styles.text, !soundOn && styles.textOff]} maxFontSizeMultiplier={1.3}>
+          ♪
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  target: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   button: {
-    width: 36,
-    height: 30,
+    width: 40,
+    height: 32,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Colors.gold,

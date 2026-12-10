@@ -98,15 +98,15 @@ export default function CompleteMissionScreen() {
 
         <View style={styles.row}>
           {Platform.OS !== 'web' || devCameraTest ? (
-            <Button label={t.takePhoto} variant="ghost" onPress={takePhoto} style={{ flex: 1 }} />
+            <Button label={t.takePhoto} hint={t.a11y.takePhotoHint} variant="ghost" onPress={takePhoto} style={{ flex: 1 }} />
           ) : null}
-          <Button label={t.choosePhoto} variant="ghost" onPress={pickPhoto} style={{ flex: 1 }} />
+          <Button label={t.choosePhoto} hint={t.a11y.choosePhotoHint} variant="ghost" onPress={pickPhoto} style={{ flex: 1 }} />
         </View>
 
         {permMessage ? (
           <View style={{ gap: Spacing.two }}>
             <Banner text={permMessage} tone="warn" />
-            <Button label={t.openSettings} variant="ghost" onPress={() => Linking.openSettings()} />
+            <Button label={t.openSettings} hint={t.a11y.settingsHint} variant="ghost" onPress={() => Linking.openSettings()} />
           </View>
         ) : null}
 
@@ -123,6 +123,7 @@ export default function CompleteMissionScreen() {
         <Text style={styles.counter}>{note.length}/120</Text>
 
         <Button
+          hint={t.a11y.stampHint}
           label={saving ? t.saving : edit ? t.saveChanges : t.stampCard}
           onPress={save}
           disabled={saving || (!photo && !note.trim())}

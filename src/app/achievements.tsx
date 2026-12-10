@@ -37,7 +37,7 @@ export default function AchievementsScreen() {
             accessible
             accessibilityLabel={`${title}. ${desc} ${a.unlocked ? t.unlocked : `${t.locked}, ${a.progress}/${a.goal}`}`}>
             <View style={[styles.badge, a.unlocked ? styles.badgeOn : styles.badgeOff]}>
-              <Text style={[styles.badgeText, a.unlocked && { color: Colors.background }]} numberOfLines={1}>
+              <Text style={[styles.badgeText, a.unlocked && { color: Colors.background }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {a.mark}
               </Text>
             </View>

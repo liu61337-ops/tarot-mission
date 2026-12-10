@@ -56,14 +56,14 @@ export default function CollectionScreen() {
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {SUITS.map((s) => (
-              <Chip key={s} label={s === 'all' ? t.allSuits : t.suits[s]} selected={suit === s} onPress={() => setSuit(s)} />
+              <Chip key={s} label={s === 'all' ? t.allSuits : t.suits[s]} selected={suit === s} onPress={() => setSuit(s)} hint={t.a11y.filterHint} />
             ))}
           </ScrollView>
           {months.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              <Chip label={t.allMonths} selected={month === 'all'} onPress={() => setMonth('all')} />
+              <Chip label={t.allMonths} selected={month === 'all'} onPress={() => setMonth('all')} hint={t.a11y.filterHint} />
               {months.map((m) => (
-                <Chip key={m} label={monthLabel(`${m}-01`, locale)} selected={month === m} onPress={() => setMonth(m)} />
+                <Chip key={m} label={monthLabel(`${m}-01`, locale)} selected={month === m} onPress={() => setMonth(m)} hint={t.a11y.filterHint} />
               ))}
             </ScrollView>
           ) : null}
@@ -83,6 +83,8 @@ function EntryTile({ entry }: { entry: Entry }) {
     <Pressable
       style={styles.tile}
       onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
+      accessibilityRole="button"
+      accessibilityHint={t.a11y.openEntryHint}
       accessibilityLabel={`${name}, ${prettyDate(entry.date, locale)}${entry.completedAt ? t.missionDoneA11y : ''}`}>
       {entry.photoUri ? (
         <View>

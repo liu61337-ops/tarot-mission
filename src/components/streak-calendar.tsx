@@ -24,6 +24,7 @@ export function StreakSummary({ entries }: { entries: Entry[] }) {
         style={({ pressed }) => [styles.stat, pressed && { opacity: 0.6 }]}
         onPress={() => router.push('/achievements')}
         accessibilityRole="button"
+        accessibilityHint={t.a11y.achievementsHint}
         accessibilityLabel={`${t.achievementsShort}: ${t.unlockedCount(unlocked, ach.length)}`}>
         <Text style={styles.statValue}>
           {unlocked}/{ach.length} ›
@@ -97,7 +98,7 @@ export function StreakCalendar({ entries }: { entries: Entry[] }) {
       </View>
       <View style={styles.grid}>
         {cells.map((day, i) => {
-          if (!day) return <View key={i} style={styles.cell} />;
+          if (!day) return <View key={i} style={styles.dayCell} />;
           const key = `${month}-${String(day).padStart(2, '0')}`;
           const entry = byDate.get(key);
           const stamped = !!entry?.completedAt;
@@ -106,8 +107,9 @@ export function StreakCalendar({ entries }: { entries: Entry[] }) {
           return (
             <Pressable
               key={i}
-              style={styles.cell}
+              style={styles.dayCell}
               disabled={!entry}
+              accessibilityHint={entry ? t.a11y.dayHint : undefined}
               onPress={() => entry && router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
               accessibilityRole={entry ? 'button' : 'text'}
               accessibilityLabel={t.dayA11y(prettyDate(key, locale), status)}>
@@ -118,7 +120,7 @@ export function StreakCalendar({ entries }: { entries: Entry[] }) {
                   stamped && styles.dotStamped,
                   isToday && !entry && styles.dotToday,
                 ]}>
-                <Text style={[styles.dayNum, stamped && { color: Colors.background, fontWeight: '700' }, !entry && !isToday && { color: Colors.muted }]}>
+                <Text maxFontSizeMultiplier={1.4} style={[styles.dayNum, stamped && { color: Colors.background, fontWeight: '700' }, !entry && !isToday && { color: Colors.muted }]}>
                   {day}
                 </Text>
               </View>
@@ -159,12 +161,13 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   calHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  navBtn: { minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  navBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   nav: { color: Colors.gold, fontSize: 24, lineHeight: 28 },
   monthTitle: { fontFamily: Fonts?.serif, fontSize: 20, fontWeight: '700', color: Colors.text },
   row: { flexDirection: 'row' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '14.2857%', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
+  dayCell: { width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   weekday: { color: Colors.muted, fontSize: 11, textAlign: 'center' },
   dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   dotDrawn: { borderColor: Colors.gold },

@@ -53,9 +53,11 @@ export function TarotCard({ cardId, name, reversed, faceUp = true, width = 220, 
       <Animated.View style={[styles.face, styles.front, frontStyle]}>
         {showFallback ? (
           <View style={[styles.fallback, dim && styles.dim]}>
-            <Text style={[styles.fallbackStar, { fontSize: width * 0.22 }]}>✦</Text>
+            <Text style={[styles.fallbackStar, { fontSize: width * 0.22 }]} maxFontSizeMultiplier={1}>
+              ✦
+            </Text>
             {width >= 60 ? (
-              <Text style={[styles.fallbackName, { fontSize: Math.max(9, width * 0.09) }]} numberOfLines={3}>
+              <Text style={[styles.fallbackName, { fontSize: Math.max(9, width * 0.09) }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>
                 {name ?? ''}
               </Text>
             ) : null}
@@ -80,8 +82,12 @@ export function CardBack({ size }: { size: number }) {
   return (
     <View style={styles.backInner}>
       <View style={styles.backBorder}>
-        <Text style={[styles.backStar, { fontSize: size * 0.28 }]}>✦</Text>
-        <Text style={[styles.backMoon, { fontSize: size * 0.12 }]}>☾ ✧ ☽</Text>
+        <Text style={[styles.backStar, { fontSize: size * 0.28 }]} maxFontSizeMultiplier={1}>
+          ✦
+        </Text>
+        <Text style={[styles.backMoon, { fontSize: size * 0.12 }]} maxFontSizeMultiplier={1}>
+          ☾ ✧ ☽
+        </Text>
       </View>
     </View>
   );

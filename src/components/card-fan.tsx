@@ -11,6 +11,7 @@ import Animated, {
 
 import { CardBack } from '@/components/tarot-card';
 import { Colors } from '@/constants/theme';
+import { useT } from '@/i18n';
 import { haptics } from '@/lib/haptics';
 
 const COUNT = 9;
@@ -76,6 +77,7 @@ function FanCard({
   shakeTick: number;
   disabled?: boolean;
 }) {
+  const { t } = useT();
   const baseAngle = (index - (COUNT - 1) / 2) * SPREAD_DEG;
   const angle = useSharedValue(0);
   const lift = useSharedValue(0);
@@ -147,8 +149,8 @@ function FanCard({
           if (!disabled && pickedRef.current === null) lift.set(withTiming(0, { duration: 160 }));
         }}
         accessibilityRole="button"
-        accessibilityLabel={`Card ${index + 1} of ${COUNT}`}
-        accessibilityHint="Chooses this card as today's card">
+        accessibilityLabel={t.a11y.chooseCard(index + 1, COUNT)}
+        accessibilityHint={t.a11y.chooseCardHint}>
         <View style={styles.cardInner}>
           <CardBack size={CARD_W} />
         </View>

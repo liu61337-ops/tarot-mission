@@ -7,7 +7,12 @@ import { Colors, Fonts } from '@/constants/theme';
 import { useT } from '@/i18n';
 
 function TabIcon({ glyph, color }: { glyph: string; color: string }) {
-  return <Text style={{ color, fontSize: 20 }}>{glyph}</Text>;
+  // Decorative: the tab's own label is what screen readers read. Capped so it can't outgrow the tab bar.
+  return (
+    <Text style={{ color, fontSize: 20 }} maxFontSizeMultiplier={1.2} accessibilityElementsHidden importantForAccessibility="no">
+      {glyph}
+    </Text>
+  );
 }
 
 export default function TabLayout() {
@@ -22,7 +27,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: Colors.gold,
         tabBarInactiveTintColor: Colors.muted,
         headerRight: () => (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 16 }}>
             <SoundToggle />
             <LangToggle />
           </View>
@@ -30,15 +35,15 @@ export default function TabLayout() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: t.tabToday, tabBarIcon: ({ color }) => <TabIcon glyph="✦" color={String(color)} /> }}
+        options={{ title: t.tabToday, tabBarAccessibilityLabel: t.tabToday, tabBarIcon: ({ color }) => <TabIcon glyph="✦" color={String(color)} /> }}
       />
       <Tabs.Screen
         name="collection"
-        options={{ title: t.tabCollection, tabBarIcon: ({ color }) => <TabIcon glyph="▦" color={String(color)} /> }}
+        options={{ title: t.tabCollection, tabBarAccessibilityLabel: t.tabCollection, tabBarIcon: ({ color }) => <TabIcon glyph="▦" color={String(color)} /> }}
       />
       <Tabs.Screen
         name="deck"
-        options={{ title: t.tabDeck, tabBarIcon: ({ color }) => <TabIcon glyph="☾" color={String(color)} /> }}
+        options={{ title: t.tabDeck, tabBarAccessibilityLabel: t.tabDeck, tabBarIcon: ({ color }) => <TabIcon glyph="☾" color={String(color)} /> }}
       />
     </Tabs>
   );

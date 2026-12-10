@@ -27,7 +27,7 @@ export default function DeckScreen() {
         icon="☁︎"
         title={isOffline || cardsError === 'offline' ? t.offlineTitle : cardsError === 'timeout' ? t.timeoutTitle : t.deckLoadError}
         message={t.netErrors[isOffline ? 'offline' : (cardsError ?? 'server')]}
-        action={{ label: t.tryAgain, onPress: reloadCards }}
+        action={{ label: t.tryAgain, onPress: reloadCards, hint: t.a11y.tryAgainHint }}
       />
     );
   }
@@ -54,6 +54,7 @@ export default function DeckScreen() {
           <Pressable
             onPress={() => router.push({ pathname: '/card/[id]', params: { id: item.name_short } })}
             accessibilityRole="button"
+            accessibilityHint={t.a11y.openCardHint}
             accessibilityLabel={`${name}${lit ? t.drawnA11y : t.notDrawnA11y}`}
             style={{ width: cardWidth, gap: 4 }}>
             <TarotCard cardId={item.name_short} name={name} width={cardWidth} dim={!lit} />

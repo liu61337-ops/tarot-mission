@@ -80,6 +80,7 @@ export default function EntryDetailScreen() {
         {entry.mission ? (
           <Button
             label={entry.completedAt ? t.editPhotoNote : t.completeMission}
+            hint={t.a11y.completeHint}
             variant={entry.completedAt ? 'ghost' : 'primary'}
             onPress={() =>
               router.push({ pathname: '/complete', params: { id: entry.id, edit: entry.completedAt ? '1' : undefined } })
@@ -88,10 +89,11 @@ export default function EntryDetailScreen() {
         ) : null}
         <Button
           label={t.viewMeaning}
+          hint={t.a11y.openCardHint}
           variant="ghost"
           onPress={() => router.push({ pathname: '/card/[id]', params: { id: entry.cardId } })}
         />
-        <Button label={t.deleteEntry} variant="danger" onPress={remove} />
+        <Button label={t.deleteEntry} hint={t.a11y.deleteHint} variant="danger" onPress={remove} />
       </View>
     </ScrollView>
   );

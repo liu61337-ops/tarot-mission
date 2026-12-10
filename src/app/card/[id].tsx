@@ -67,7 +67,10 @@ export default function CardDetailScreen() {
             <Pressable
               key={e.id}
               style={styles.row}
-              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.id } })}>
+              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: e.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${prettyDate(e.date, locale)}${e.reversed ? t.reversedSuffix : ''}, ${e.completedAt ? t.stampedShort.replace('✓ ', '') : t.drawnShort}`}
+              accessibilityHint={t.a11y.openEntryHint}>
               <Text style={styles.rowText}>
                 {prettyDate(e.date, locale)}
                 {e.reversed ? t.reversedSuffix : ''}

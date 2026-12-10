@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
@@ -58,6 +58,8 @@ export default function TodayScreen() {
       store.addEntry(entry);
       haptics.reveal();
       sound.reveal();
+      // The card flips without moving focus, so tell screen-reader users which card they drew.
+      AccessibilityInfo.announceForAccessibility(t.a11y.revealed(cardName(card.name_short, card.name, lang), reversed));
       // If this draw unlocks an achievement, play its sound after the reveal chime.
       const unlockedNow = getAchievements([entry, ...store.entries]).find((a) => a.unlocked && !store.seenAchievements.includes(a.id));
       if (unlockedNow) setTimeout(() => sound.achievement(unlockedNow.id), 900);
@@ -66,7 +68,7 @@ export default function TodayScreen() {
       setRevealing(false);
       setPickedIndex(null);
     }
-  }, [canDraw, cards, mode, store, withMission]);
+  }, [canDraw, cards, mode, store, withMission, t, lang]);
 
   /** Tap a card, or shake to let a random one fall out. Either way the same card animation plays. */
   const pick = useCallback(
@@ -127,7 +129,7 @@ export default function TodayScreen() {
   }
 
   const devLink = __DEV__ ? (
-    <Pressable onPress={() => router.push('/dev')} style={styles.devReset} accessibilityRole="button">
+    <Pressable onPress={() => router.push('/dev')} style={styles.devReset} accessibilityRole="button" accessibilityLabel={t.devLink}>
       <Text style={styles.devResetText}>{t.devLink}</Text>
     </Pressable>
   ) : null;
@@ -149,7 +151,7 @@ export default function TodayScreen() {
           icon="☁︎"
           title={code === 'offline' ? t.offlineTitle : code === 'timeout' ? t.timeoutTitle : t.deckErrorTitle}
           message={t.netErrors[code]}
-          action={{ label: t.tryAgain, onPress: store.reloadCards }}
+          action={{ label: t.tryAgain, onPress: store.reloadCards, hint: t.a11y.tryAgainHint }}
         />
         {devLink}
       </ScrollView>
@@ -177,8 +179,8 @@ export default function TodayScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       {devBanner}
       <View style={styles.modeRow} accessibilityRole="radiogroup">
-        <Chip label={t.modeMission} selected={mode === 'mission'} onPress={() => changeMode('mission')} />
-        <Chip label={t.modeDrawOnly} selected={mode === 'draw-only'} onPress={() => changeMode('draw-only')} />
+        <Chip label={t.modeMission} selected={mode === 'mission'} onPress={() => changeMode('mission')} hint={t.a11y.modeHint} />
+        <Chip label={t.modeDrawOnly} selected={mode === 'draw-only'} onPress={() => changeMode('draw-only')} hint={t.a11y.modeHint} />
       </View>
 
       {cardsStatus === 'cached' ? <Banner text={t.offlineBanner} /> : null}
@@ -199,13 +201,19 @@ export default function TodayScreen() {
             disabled={!choosing}
           />
           {shake.available ? (
-            <View style={styles.dots} accessibilityLabel={t.shakeProgress(shake.progress, SHAKES_NEEDED)}>
+            <View style={styles.dots} accessible accessibilityLabel={t.shakeProgress(shake.progress, SHAKES_NEEDED)}>
               {Array.from({ length: SHAKES_NEEDED }, (_, i) => (
                 <View key={i} style={[styles.dot, i < shake.progress && styles.dotOn]} />
               ))}
             </View>
           ) : null}
-          <Pressable onPress={pickRandom} disabled={!choosing} style={styles.pickForMe}>
+          <Pressable
+            onPress={pickRandom}
+            disabled={!choosing}
+            style={styles.pickForMe}
+            accessibilityRole="button"
+            accessibilityLabel={t.pickForMe}
+            accessibilityHint={t.a11y.pickForMeHint}>
             <Text style={styles.link}>{t.pickForMe}</Text>
           </Pressable>
         </>
@@ -232,7 +240,12 @@ export default function TodayScreen() {
           <Title style={styles.centerText}>{displayName}</Title>
           {todayEntry.reversed ? <Text style={styles.reversedTag}>{t.reversed}</Text> : null}
           {meaning ? <Body style={styles.centerText}>{meaning}</Body> : null}
-          <Pressable onPress={() => router.push({ pathname: '/card/[id]', params: { id: todayEntry.cardId } })}>
+          <Pressable
+            onPress={() => router.push({ pathname: '/card/[id]', params: { id: todayEntry.cardId } })}
+            style={styles.linkTarget}
+            accessibilityRole="link"
+            accessibilityLabel={t.readFull.replace(' ›', '')}
+            accessibilityHint={t.a11y.readMeaningHint}>
             <Text style={styles.link}>{t.readFull}</Text>
           </Pressable>
         </View>
@@ -241,7 +254,7 @@ export default function TodayScreen() {
       {newAch.length ? (
         <View style={styles.achBanner} accessibilityRole="summary">
           <View style={styles.achBadge}>
-            <Text style={styles.achBadgeText} numberOfLines={1}>
+            <Text style={styles.achBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityElementsHidden importantForAccessibility="no">
               {newAch[0].mark}
             </Text>
           </View>
@@ -254,7 +267,11 @@ export default function TodayScreen() {
               {newAch.length > 1 ? ` · ${t.moreUnlocked(newAch.length - 1)}` : ''}
             </Text>
           </View>
-          <Pressable onPress={() => router.push('/achievements')} accessibilityRole="button" style={styles.achAction}>
+          <Pressable
+            onPress={() => router.push('/achievements')}
+            accessibilityRole="button"
+            accessibilityHint={t.a11y.achievementsHint}
+            style={styles.achAction}>
             <Text style={styles.link}>{t.view}</Text>
           </Pressable>
           <Pressable
@@ -284,14 +301,17 @@ export default function TodayScreen() {
             <Body muted>{t.checkingWeather}</Body>
           ) : (
             // Drawn in Draw-only mode: offer to make today's mission now.
-            <Button label={t.getMission} onPress={() => changeMode('mission')} />
+            <Button label={t.getMission} onPress={() => changeMode('mission')} hint={t.a11y.getMissionHint} />
           )}
           {todayEntry.weatherNote ? <Banner text={weatherNoteText(todayEntry.weatherNote, t) ?? ''} /> : null}
 
           {todayEntry.completedAt ? (
             <Pressable
               style={styles.stamped}
-              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: todayEntry.id } })}>
+              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: todayEntry.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.missionStamped.replace('✓ ', '')}${todayEntry.note ? `. ${todayEntry.note}` : ''}`}
+              accessibilityHint={t.a11y.openEntryHint}>
               {todayEntry.photoUri ? <Image source={{ uri: todayEntry.photoUri }} style={styles.thumb} /> : null}
               <View style={{ flex: 1 }}>
                 <Text style={styles.stampText}>{t.missionStamped}</Text>
@@ -302,10 +322,11 @@ export default function TodayScreen() {
             <View style={styles.missionActions}>
               <Button
                 label={t.complete}
+                hint={t.a11y.completeHint}
                 onPress={() => router.push({ pathname: '/complete', params: { id: todayEntry.id } })}
                 style={{ flex: 1 }}
               />
-              <Button label={t.swap} variant="ghost" onPress={swap} />
+              <Button label={t.swap} variant="ghost" onPress={swap} hint={t.a11y.swapHint} />
             </View>
           ) : null}
         </View>
@@ -315,7 +336,7 @@ export default function TodayScreen() {
       {todayEntry ? <Body muted style={styles.centerText}>{t.comeBack}</Body> : null}
 
       {todayEntry ? (
-        <Pressable onPress={resetToday} style={styles.devReset}>
+        <Pressable onPress={resetToday} style={styles.devReset} accessibilityRole="button" accessibilityLabel={t.devReset}>
           <Text style={styles.devResetText}>{t.devReset}</Text>
         </Pressable>
       ) : null}
@@ -332,7 +353,8 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 8, marginTop: -Spacing.three },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: Colors.gold },
   dotOn: { backgroundColor: Colors.gold },
-  pickForMe: { padding: Spacing.one },
+  pickForMe: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
+  linkTarget: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   reversedTag: { color: Colors.danger, letterSpacing: 2, fontSize: 12, fontWeight: '700' },
   link: { color: Colors.gold, fontSize: 14, paddingVertical: 6 },
   missionBox: {
@@ -384,6 +406,6 @@ const styles = StyleSheet.create({
   },
   devBannerText: { flex: 1, color: Colors.danger, fontSize: 12 },
   devBannerAction: { color: Colors.danger, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-  devReset: { padding: Spacing.two },
+  devReset: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   devResetText: { color: Colors.muted, fontSize: 12, textDecorationLine: 'underline' },
 });

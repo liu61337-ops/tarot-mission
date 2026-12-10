@@ -21,12 +21,15 @@ export function Button({
   variant = 'primary',
   disabled,
   style,
+  hint,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'ghost' | 'danger';
   disabled?: boolean;
   style?: ViewStyle;
+  /** What happens when pressed (read by VoiceOver / TalkBack). */
+  hint?: string;
 }) {
   return (
     <Pressable
@@ -34,6 +37,8 @@ export function Button({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         styles.button,
         variant === 'primary' && styles.primary,
@@ -54,12 +59,14 @@ export function Button({
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function Chip({ label, selected, onPress, hint }: { label: string; selected?: boolean; onPress: () => void; hint?: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ selected: !!selected }}
       style={[styles.chip, selected && styles.chipOn]}>
       <Text style={[styles.chipText, selected && { color: Colors.background }]}>{label}</Text>
     </Pressable>
@@ -78,14 +85,18 @@ export function StateMessage({
   title: string;
   message?: string;
   loading?: boolean;
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; hint?: string };
 }) {
   return (
     <View style={styles.state}>
-      {loading ? <ActivityIndicator color={Colors.gold} /> : icon ? <Text style={styles.stateIcon}>{icon}</Text> : null}
+      {loading ? <ActivityIndicator color={Colors.gold} /> : icon ? (
+        <Text style={styles.stateIcon} accessibilityElementsHidden importantForAccessibility="no">
+          {icon}
+        </Text>
+      ) : null}
       <Text style={styles.stateTitle}>{title}</Text>
       {message ? <Body muted style={{ textAlign: 'center' }}>{message}</Body> : null}
-      {action ? <Button label={action.label} onPress={action.onPress} variant="ghost" /> : null}
+      {action ? <Button label={action.label} onPress={action.onPress} hint={action.hint} variant="ghost" /> : null}
     </View>
   );
 }
@@ -119,7 +130,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Colors.border,
-    minHeight: 34,
+    minHeight: 44,
     justifyContent: 'center',
   },
   chipOn: { backgroundColor: Colors.gold, borderColor: Colors.gold },
