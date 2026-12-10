@@ -1,0 +1,46 @@
+# Tarot Mission (prototype)
+
+DMD 3440 final project. Shake to draw a daily tarot card, get a small weather-aware mission, then stamp it with a photo and a note.
+
+## Run it
+
+```bash
+npm install
+npx expo start
+```
+
+Scan the QR code with Expo Go. In Expo Go, turn off **Shake to show developer menu**, otherwise shaking opens the dev menu instead of drawing.
+
+## What's in it
+
+| Screen | File |
+| --- | --- |
+| Today (shake/draw, flip, mission, swap) | `src/app/(tabs)/index.tsx` |
+| Collection (filters by suit/month) | `src/app/(tabs)/collection.tsx` |
+| Deck (78 cards, drawn ones light up) | `src/app/(tabs)/deck.tsx` |
+| Complete Mission (modal: photo + note) | `src/app/complete.tsx` |
+| Card Detail / Entry Detail | `src/app/card/[id].tsx`, `src/app/entry/[id].tsx` |
+
+- **APIs:** [tarotapi.dev](https://github.com/ekelen/tarot-api) for the cards and meanings (cached for offline use), and [Open-Meteo](https://open-meteo.com) for the weather. See `src/lib/`.
+- **Device features:** `expo-sensors` (shake), `expo-image-picker` (photo), `expo-location` (weather; only asked for in Mission mode).
+- **Saved data:** A Context in `src/context/app-store.tsx` holds today's draw, the collection, and the chosen mode in AsyncStorage. Photos are copied into the app's document folder (`src/lib/photos.ts`).
+- **Missions:** Hand-written for the 22 Major Arcana, each with outdoor, indoor, night, and any-weather versions. Minor Arcana use a mission based on their suit. See `src/constants/missions.ts`.
+- **Card art:** Pamela Colman Smith's 1909 Rider-Waite-Smith scans (public domain), loaded from Wikimedia Commons.
+- **Dev tool:** "Dev: reset today" on the Today screen clears today's draw so you can demo the draw again.
+
+## Note on iCloud
+
+This folder sits on an iCloud-synced Desktop. `node_modules` is marked with `com.apple.fileprovider.ignore#P` so iCloud doesn't offload its files. If you reinstall and see strange "invalid package" errors, run:
+
+```bash
+xattr -w 'com.apple.fileprovider.ignore#P' 1 node_modules
+```
+
+## Sound effects
+
+Files live in `assets/sounds/` (one per moment: shuffle, pick, flip, chime, swap, stamp, achievement).
+
+- **pick**: "Taking Playing Card 2" by oxidvideos (Pixabay, Pixabay Content License).
+- All other sounds: synthesized for this app with `scripts/make-sounds.py`.
+
+To swap in a downloaded sound: `python3 scripts/prepare-sound.py <file> <slot>`. It converts the file to mono WAV, trims silence, adds a short fade and normalizes the volume.

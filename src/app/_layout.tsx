@@ -1,0 +1,50 @@
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+
+import { Colors, Fonts } from '@/constants/theme';
+import { AppStoreProvider } from '@/context/app-store';
+import { useT } from '@/i18n';
+
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: Colors.background,
+    card: Colors.background,
+    text: Colors.text,
+    primary: Colors.gold,
+    border: Colors.border,
+  },
+};
+
+export default function RootLayout() {
+  return (
+    <AppStoreProvider>
+      <ThemeProvider value={theme}>
+        <StatusBar style="light" />
+        <RootStack />
+      </ThemeProvider>
+    </AppStoreProvider>
+  );
+}
+
+/** Inside the provider so screen titles can follow the chosen language. */
+function RootStack() {
+  const { t } = useT();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: Colors.background },
+        headerTintColor: Colors.gold,
+        headerTitleStyle: { fontFamily: Fonts?.serif, color: Colors.text },
+        contentStyle: { backgroundColor: Colors.background },
+      }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="complete" options={{ title: t.titleComplete, presentation: 'modal' }} />
+      <Stack.Screen name="card/[id]" options={{ title: t.titleCard }} />
+      <Stack.Screen name="entry/[id]" options={{ title: t.titleEntry }} />
+      <Stack.Screen name="achievements" options={{ title: t.titleAchievements }} />
+      <Stack.Screen name="dev" options={{ title: t.titleDev }} />
+    </Stack>
+  );
+}
