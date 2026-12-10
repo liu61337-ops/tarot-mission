@@ -1,5 +1,6 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors, Fonts } from '@/constants/theme';
 import { AppStoreProvider } from '@/context/app-store';
@@ -19,12 +20,14 @@ const theme = {
 
 export default function RootLayout() {
   return (
-    <AppStoreProvider>
-      <ThemeProvider value={theme}>
-        <StatusBar style="light" />
-        <RootStack />
-      </ThemeProvider>
-    </AppStoreProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppStoreProvider>
+        <ThemeProvider value={theme}>
+          <StatusBar style="light" />
+          <RootStack />
+        </ThemeProvider>
+      </AppStoreProvider>
+    </GestureHandlerRootView>
   );
 }
 

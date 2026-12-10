@@ -35,8 +35,9 @@ const en = {
 
   // Today: choosing a card
   chooseTitle: 'Choose your card',
-  chooseHintShake: 'Tap the card that calls to you, or shake your phone and let one fall out.',
-  chooseHint: 'Tap the card that calls to you.',
+  chooseHintShake: 'Swipe to turn the deck and tap the card that calls to you. Shake your phone to shuffle.',
+  chooseHint: 'Swipe to turn the deck and tap the card that calls to you.',
+  shuffle: 'Shuffle',
   shakeProgress: (n: number, total: number) => `Shake ${n} of ${total}`,
   pickForMe: 'Pick one for me',
   readingSky: 'Reading the sky for your mission…',
@@ -145,6 +146,9 @@ const en = {
   // Screen reader labels and hints
   a11y: {
     chooseCard: (n: number, total: number) => `Card ${n} of ${total}`,
+    wheelLabel: (n: number, total: number) => `Deck of ${total} face-down cards. Card ${n} is in the middle.`,
+    wheelHint: 'Swipe up or down to turn the deck. Double-tap to choose the middle card.',
+    shuffleHint: 'Shuffles the deck',
     chooseCardHint: 'Chooses this card as today’s card',
     pickForMeHint: 'Picks a random card for you',
     readMeaningHint: 'Opens the full meaning of this card',
@@ -265,8 +269,9 @@ const zh: Strings = {
   offlineBanner: '離線中：使用已儲存的牌組。',
 
   chooseTitle: '選一張牌',
-  chooseHintShake: '點一張吸引你的牌，或搖晃手機，讓一張牌自己掉出來。',
-  chooseHint: '點一張吸引你的牌。',
+  chooseHintShake: '左右滑動轉動牌堆，點一張吸引你的牌。搖晃手機可以洗牌。',
+  chooseHint: '左右滑動轉動牌堆，點一張吸引你的牌。',
+  shuffle: '洗牌',
   shakeProgress: (n, total) => `已搖 ${n} / ${total} 下`,
   pickForMe: '幫我選一張',
   readingSky: '正在觀察天空，準備你的任務…',
@@ -367,6 +372,9 @@ const zh: Strings = {
 
   a11y: {
     chooseCard: (n, total) => `第 ${n} 張牌，共 ${total} 張`,
+    wheelLabel: (n, total) => `${total} 張蓋著的牌，中間是第 ${n} 張。`,
+    wheelHint: '上下滑動轉動牌堆，點兩下選中間那張牌。',
+    shuffleHint: '把牌堆洗一洗',
     chooseCardHint: '選這張當作今天的牌',
     pickForMeHint: '隨機幫你選一張牌',
     readMeaningHint: '打開這張牌的完整牌義',

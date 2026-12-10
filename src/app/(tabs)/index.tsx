@@ -5,7 +5,7 @@ import { AccessibilityInfo, Alert, Platform, Pressable, ScrollView, StyleSheet, 
 
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { CardFan, FAN_SIZE } from '@/components/card-fan';
+import { CardWheel } from '@/components/card-wheel';
 import { TarotCard } from '@/components/tarot-card';
 import { Banner, Body, Button, Chip, StateMessage, Title } from '@/components/ui';
 import { missionFor, missionText } from '@/constants/missions';
@@ -20,6 +20,18 @@ import { useShake, SHAKES_NEEDED } from '@/hooks/use-shake';
 import { shortMeaning } from '@/lib/tarot-api';
 import { getTodayWeather, WEATHER_ICON } from '@/lib/weather';
 
+const DECK_SIZE = 78;
+
+/** A fresh random order of the 78 cards (Fisher–Yates). */
+function shuffledOrder() {
+  const a = Array.from({ length: DECK_SIZE }, (_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 export default function TodayScreen() {
   const store = useStore();
   const { hydrated, mode, setMode, todayEntry, cards, cardsStatus, cardsError, isOffline } = store;
@@ -30,6 +42,9 @@ export default function TodayScreen() {
   /** Which fan card was chosen (by tap or by shake), and whether the big card is on screen. */
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
   const [revealing, setRevealing] = useState(false);
+  /** The face-down deck on the wheel, as a shuffled order of card indexes. */
+  const [order, setOrder] = useState(shuffledOrder);
+  const [shuffleKey, setShuffleKey] = useState(0);
 
   const canDraw = hydrated && !todayEntry && !drawing && cards.length > 0;
   const choosing = canDraw && pickedIndex === null && !revealing;
@@ -47,11 +62,12 @@ export default function TodayScreen() {
     };
   }, []);
 
-  const draw = useCallback(async () => {
+  const draw = useCallback(async (slot?: number) => {
     if (!canDraw) return;
     setDrawing(true);
     try {
-      const card = cards[Math.floor(Math.random() * cards.length)];
+      // The wheel is a shuffled deck: the slot you tap is the card you get.
+      const card = slot != null ? cards[order[slot] % cards.length] : cards[Math.floor(Math.random() * cards.length)];
       const reversed = Math.random() < 0.25;
       let entry = store.makeEntryFor(card, reversed);
       if (mode === 'mission') entry = await withMission(entry);
@@ -68,7 +84,7 @@ export default function TodayScreen() {
       setRevealing(false);
       setPickedIndex(null);
     }
-  }, [canDraw, cards, mode, store, withMission, t, lang]);
+  }, [canDraw, cards, order, mode, store, withMission, t, lang]);
 
   /** Tap a card, or shake to let a random one fall out. Either way the same card animation plays. */
   const pick = useCallback(
@@ -81,14 +97,23 @@ export default function TodayScreen() {
       // the card rises (~0.5s), then shows big and face-down, then flips.
       setTimeout(() => {
         setRevealing(true);
-        setTimeout(draw, 450);
+        setTimeout(() => draw(index), 450);
       }, 500);
     },
     [choosing, draw],
   );
-  const pickRandom = useCallback(() => pick(Math.floor(Math.random() * FAN_SIZE)), [pick]);
+  const pickRandom = useCallback(() => pick(Math.floor(Math.random() * DECK_SIZE)), [pick]);
 
-  const shake = useShake(choosing, pickRandom);
+  /** Three shakes (or the Shuffle button): new random order + the gather-and-deal animation. */
+  const shuffleDeck = useCallback(() => {
+    if (!choosing) return;
+    setOrder(shuffledOrder());
+    setShuffleKey((k) => k + 1);
+    haptics.pick();
+    sound.pick();
+  }, [choosing]);
+
+  const shake = useShake(choosing, shuffleDeck);
 
   const changeMode = async (m: Mode) => {
     setMode(m);
@@ -193,11 +218,13 @@ export default function TodayScreen() {
               {shake.available ? t.chooseHintShake : t.chooseHint}
             </Body>
           </View>
-          <CardFan
+          <CardWheel
+            count={DECK_SIZE}
             picked={pickedIndex}
             onSelect={pick}
             shakeTick={shake.progress}
             shakeLevel={shake.progress / SHAKES_NEEDED}
+            shuffleKey={shuffleKey}
             disabled={!choosing}
           />
           {shake.available ? (
@@ -207,15 +234,29 @@ export default function TodayScreen() {
               ))}
             </View>
           ) : null}
-          <Pressable
-            onPress={pickRandom}
-            disabled={!choosing}
-            style={styles.pickForMe}
-            accessibilityRole="button"
-            accessibilityLabel={t.pickForMe}
-            accessibilityHint={t.a11y.pickForMeHint}>
-            <Text style={styles.link}>{t.pickForMe}</Text>
-          </Pressable>
+          <View style={styles.wheelActions}>
+            <Pressable
+              onPress={shuffleDeck}
+              disabled={!choosing}
+              style={styles.pickForMe}
+              accessibilityRole="button"
+              accessibilityLabel={t.shuffle}
+              accessibilityHint={t.a11y.shuffleHint}>
+              <Text style={styles.link}>{t.shuffle}</Text>
+            </Pressable>
+            <Text style={styles.linkDivider} accessibilityElementsHidden importantForAccessibility="no">
+              ·
+            </Text>
+            <Pressable
+              onPress={pickRandom}
+              disabled={!choosing}
+              style={styles.pickForMe}
+              accessibilityRole="button"
+              accessibilityLabel={t.pickForMe}
+              accessibilityHint={t.a11y.pickForMeHint}>
+              <Text style={styles.link}>{t.pickForMe}</Text>
+            </Pressable>
+          </View>
         </>
       ) : (
         <Animated.View entering={revealing ? ZoomIn.duration(400) : undefined}>
@@ -353,6 +394,8 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 8, marginTop: -Spacing.three },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: Colors.gold },
   dotOn: { backgroundColor: Colors.gold },
+  wheelActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  linkDivider: { color: Colors.muted, fontSize: 14 },
   pickForMe: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   linkTarget: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   reversedTag: { color: Colors.danger, letterSpacing: 2, fontSize: 12, fontWeight: '700' },
