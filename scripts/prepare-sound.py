@@ -45,10 +45,19 @@ xs = xs[start:end]
 if max_s and len(xs) > SR * max_s:
     xs = xs[: int(SR * max_s)]
 
-# fade out the last 15 ms (no click at the end)
-fade = min(len(xs), int(SR * 0.015))
-for i in range(fade):
-    xs[-1 - i] *= i / fade
+if slot == 'shuffle':
+    # The shuffle rustle loops while the phone shakes: blend the last 40 ms into the start
+    # so the loop point has no click or gap.
+    n = min(len(xs) // 4, int(SR * 0.04))
+    for i in range(n):
+        a = i / n
+        xs[i] = xs[i] * a + xs[len(xs) - n + i] * (1 - a)
+    xs = xs[: len(xs) - n]
+else:
+    # fade out the last 15 ms (no click at the end)
+    fade = min(len(xs), int(SR * 0.015))
+    for i in range(fade):
+        xs[-1 - i] *= i / fade
 
 gain = PEAK / max(abs(x) for x in xs)
 xs = [max(-1.0, min(1.0, x * gain)) for x in xs]

@@ -53,13 +53,60 @@ function play(name: SoundName, volume = 1) {
   } catch {}
 }
 
+// The shuffle rustle loops for as long as the phone keeps shaking, then fades out.
+let loopStop: ReturnType<typeof setTimeout> | null = null;
+let loopFade: ReturnType<typeof setInterval> | null = null;
+
+function stopLoop() {
+  const p = players.shuffle;
+  if (!p) return;
+  if (loopFade) clearInterval(loopFade);
+  let v = p.volume;
+  loopFade = setInterval(() => {
+    v -= 0.15;
+    try {
+      if (v <= 0) {
+        if (loopFade) clearInterval(loopFade);
+        loopFade = null;
+        p.pause();
+        p.volume = 1;
+      } else {
+        p.volume = v;
+      }
+    } catch {}
+  }, 25);
+}
+
+/** Keep the shuffle rustle going for at least `holdMs` more; each new shake extends it. */
+function shaking(holdMs = 550) {
+  if (!enabled) return;
+  try {
+    init();
+    let p = players.shuffle;
+    if (!p) {
+      p = createAudioPlayer(SOURCES.shuffle);
+      players.shuffle = p;
+    }
+    if (loopFade) {
+      clearInterval(loopFade);
+      loopFade = null;
+    }
+    p.loop = true;
+    p.volume = 1;
+    if (!p.playing) p.play();
+    if (loopStop) clearTimeout(loopStop);
+    loopStop = setTimeout(stopLoop, holdMs);
+  } catch {}
+}
+
 export function setSoundEnabled(on: boolean) {
   enabled = on;
+  if (!on) stopLoop();
 }
 
 export const sound = {
-  /** Each counted shake. */
-  shake: () => play('shuffle'),
+  /** Call on every shake: a shuffling rustle that keeps going while the shaking continues. */
+  shaking,
   /** A card is chosen from the fan. */
   pick: () => play('pick'),
   /** Today's card flips face up: a snap, then a soft chime. */

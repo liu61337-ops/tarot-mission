@@ -117,11 +117,23 @@ export default function TodayScreen() {
     lastShuffle.current = now;
     setOrder(shuffledOrder());
     setShuffleKey((k) => k + 1);
-    haptics.shake(2);
-    sound.shake();
   }, [choosing]);
 
-  const shake = useShake(choosing, shuffleDeck);
+  /** Every shake: the rustle keeps going (and the deck keeps shuffling) for as long as you shake. */
+  const onShake = useCallback(() => {
+    if (!choosing) return;
+    sound.shaking();
+    haptics.shake(2);
+    shuffleDeck();
+  }, [choosing, shuffleDeck]);
+  const onShufflePress = useCallback(() => {
+    if (!choosing) return;
+    sound.shaking(900);
+    haptics.shake(2);
+    shuffleDeck();
+  }, [choosing, shuffleDeck]);
+
+  const shake = useShake(choosing, onShake);
 
   const changeMode = async (m: Mode) => {
     setMode(m);
@@ -235,7 +247,7 @@ export default function TodayScreen() {
           />
           <View style={styles.wheelActions}>
             <Pressable
-              onPress={shuffleDeck}
+              onPress={onShufflePress}
               disabled={!choosing}
               style={styles.pickForMe}
               accessibilityRole="button"
