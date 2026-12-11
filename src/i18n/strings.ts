@@ -35,7 +35,7 @@ const en = {
 
   // Today: choosing a card
   chooseTitle: 'Choose your card',
-  chooseHintShake: 'Swipe to turn the deck and tap the card that calls to you. Shake your phone to shuffle.',
+  chooseHintShake: 'Shake your phone to shuffle, swipe to turn the deck, then tap the card that calls to you.',
   chooseHint: 'Swipe to turn the deck and tap the card that calls to you.',
   shuffle: 'Shuffle',
   shakeProgress: (n: number, total: number) => `Shake ${n} of ${total}`,
@@ -269,7 +269,7 @@ const zh: Strings = {
   offlineBanner: '離線中：使用已儲存的牌組。',
 
   chooseTitle: '選一張牌',
-  chooseHintShake: '左右滑動轉動牌堆，點一張吸引你的牌。搖晃手機可以洗牌。',
+  chooseHintShake: '搖晃手機洗牌，左右滑動轉動牌堆，再點一張吸引你的牌。',
   chooseHint: '左右滑動轉動牌堆，點一張吸引你的牌。',
   shuffle: '洗牌',
   shakeProgress: (n, total) => `已搖 ${n} / ${total} 下`,

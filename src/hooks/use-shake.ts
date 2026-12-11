@@ -2,23 +2,16 @@ import { Accelerometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { haptics } from '@/lib/haptics';
-import { sound } from '@/lib/sound';
-
 /** How far (in g) acceleration must move from resting 1 g to count as a shake. */
 const THRESHOLD_G = 0.9;
 const DEBOUNCE_MS = 250;
-/** Shakes needed within the window to "shuffle". */
-export const SHAKES_NEEDED = 3;
-const WINDOW_MS = 1500;
 
 /**
- * Listens for shakes while `enabled` is true, and calls `onShake` after a few quick shakes.
- * Shake needs no permission on most phones; the Draw button is always the fallback.
+ * Listens for shakes while `enabled` is true and calls `onShake` for every shake it detects
+ * (keep shaking and it keeps firing). Shake needs no permission on most phones.
  */
 export function useShake(enabled: boolean, onShake: () => void) {
   const [available, setAvailable] = useState<boolean | null>(Platform.OS === 'web' ? false : null);
-  const [progress, setProgress] = useState(0);
   const onShakeRef = useRef(onShake);
   useEffect(() => {
     onShakeRef.current = onShake;
@@ -33,7 +26,6 @@ export function useShake(enabled: boolean, onShake: () => void) {
 
   useEffect(() => {
     if (!enabled || !available) return;
-    let hits: number[] = [];
     let last = 0;
     let appActive = AppState.currentState === 'active';
 
@@ -44,23 +36,14 @@ export function useShake(enabled: boolean, onShake: () => void) {
       const now = Date.now();
       if (delta < THRESHOLD_G || now - last < DEBOUNCE_MS) return;
       last = now;
-      hits = [...hits.filter((t) => now - t < WINDOW_MS), now];
-      setProgress(hits.length);
-      haptics.shake(hits.length);
-      sound.shake();
-      if (hits.length >= SHAKES_NEEDED) {
-        hits = [];
-        setProgress(0);
-        onShakeRef.current();
-      }
+      onShakeRef.current();
     });
     const appSub = AppState.addEventListener('change', (s) => (appActive = s === 'active'));
     return () => {
       sub.remove();
       appSub.remove();
-      setProgress(0);
     };
   }, [enabled, available]);
 
-  return { available, progress };
+  return { available };
 }

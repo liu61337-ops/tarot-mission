@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Animated, { ZoomIn } from 'react-native-reanimated';
@@ -16,7 +16,7 @@ import { haptics } from '@/lib/haptics';
 import { sound } from '@/lib/sound';
 import { getAchievements, getStreaks } from '@/lib/progress';
 import { setDevFlag, useDevFlags, type DevFlag } from '@/lib/dev-flags';
-import { useShake, SHAKES_NEEDED } from '@/hooks/use-shake';
+import { useShake } from '@/hooks/use-shake';
 import { shortMeaning } from '@/lib/tarot-api';
 import { getTodayWeather, WEATHER_ICON } from '@/lib/weather';
 
@@ -104,13 +104,21 @@ export default function TodayScreen() {
   );
   const pickRandom = useCallback(() => pick(Math.floor(Math.random() * DECK_SIZE)), [pick]);
 
-  /** Three shakes (or the Shuffle button): new random order + the gather-and-deal animation. */
+  /**
+   * A shake (or the Shuffle button): new random order + the gather-and-deal animation.
+   * Keep shaking and it keeps shuffling (at most every ~0.9s so the animation can play).
+   * Shuffling never picks a card: you always choose by hand.
+   */
+  const lastShuffle = useRef(0);
   const shuffleDeck = useCallback(() => {
     if (!choosing) return;
+    const now = Date.now();
+    if (now - lastShuffle.current < 900) return;
+    lastShuffle.current = now;
     setOrder(shuffledOrder());
     setShuffleKey((k) => k + 1);
-    haptics.pick();
-    sound.pick();
+    haptics.shake(2);
+    sound.shake();
   }, [choosing]);
 
   const shake = useShake(choosing, shuffleDeck);
@@ -222,18 +230,9 @@ export default function TodayScreen() {
             count={DECK_SIZE}
             picked={pickedIndex}
             onSelect={pick}
-            shakeTick={shake.progress}
-            shakeLevel={shake.progress / SHAKES_NEEDED}
             shuffleKey={shuffleKey}
             disabled={!choosing}
           />
-          {shake.available ? (
-            <View style={styles.dots} accessible accessibilityLabel={t.shakeProgress(shake.progress, SHAKES_NEEDED)}>
-              {Array.from({ length: SHAKES_NEEDED }, (_, i) => (
-                <View key={i} style={[styles.dot, i < shake.progress && styles.dotOn]} />
-              ))}
-            </View>
-          ) : null}
           <View style={styles.wheelActions}>
             <Pressable
               onPress={shuffleDeck}
@@ -391,9 +390,6 @@ const styles = StyleSheet.create({
   modeRow: { flexDirection: 'row', gap: Spacing.two },
   center: { alignItems: 'center', gap: Spacing.two, width: '100%' },
   centerText: { textAlign: 'center' },
-  dots: { flexDirection: 'row', gap: 8, marginTop: -Spacing.three },
-  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: Colors.gold },
-  dotOn: { backgroundColor: Colors.gold },
   wheelActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   linkDivider: { color: Colors.muted, fontSize: 14 },
   pickForMe: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },

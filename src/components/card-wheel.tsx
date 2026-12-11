@@ -23,7 +23,7 @@ const CARD_H = CARD_W * 1.72;
 const RADIUS = 520; // the wheel's centre sits this far below each card's centre
 const STEP = 2.7; // degrees between neighbouring cards
 const TOP = 96; // room above the arc for the chosen card to rise
-const HEIGHT = TOP + CARD_H + 60;
+const HEIGHT = TOP + CARD_H + 90;
 const VISIBLE_DEG = 48; // cards further round than this are off screen
 const toDeg = 180 / Math.PI;
 
@@ -41,10 +41,6 @@ type Props = {
   /** Index of the chosen card, or null while choosing. */
   picked: number | null;
   onSelect: (index: number) => void;
-  /** Changes on every detected shake: the wheel wobbles. */
-  shakeTick: number;
-  /** 0–1: progress toward a shuffle (glow). */
-  shakeLevel: number;
   /** Changes when the deck is shuffled: plays the gather-and-deal animation. */
   shuffleKey: number;
   disabled?: boolean;
@@ -60,7 +56,7 @@ const rand = (i: number, salt: number) => {
  * All the face-down cards on a wide arc. Swipe left/right to turn it, tap a card to choose it.
  * A shake shuffle gathers the cards into a messy pile and deals them back out.
  */
-export function CardWheel({ count, picked, onSelect, shakeTick, shakeLevel, shuffleKey, disabled }: Props) {
+export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Props) {
   const { t } = useT();
   const { width } = useWindowDimensions();
   const maxRot = ((count - 1) / 2) * STEP;
@@ -89,16 +85,11 @@ export function CardWheel({ count, picked, onSelect, shakeTick, shakeLevel, shuf
     );
   }, [shuffleKey, rot, gather, count]);
 
-  // Each shake wobbles the wheel a little.
+  // A soft glow behind the deck flares up while it is being shuffled.
   useEffect(() => {
-    if (shakeTick === 0) return;
-    const r = rot.get();
-    rot.set(withSequence(withTiming(r + 2, { duration: 60 }), withTiming(r - 2, { duration: 120 }), withTiming(r, { duration: 80 })));
-  }, [shakeTick, rot]);
-
-  useEffect(() => {
-    glow.set(withTiming(shakeLevel, { duration: 200 }));
-  }, [shakeLevel, glow]);
+    if (shuffleKey === 0) return;
+    glow.set(withSequence(withTiming(1, { duration: 200 }), withDelay(500, withTiming(0, { duration: 700 }))));
+  }, [shuffleKey, glow]);
 
   // Track which card is in the middle: a light "click" as each one passes (like a picker),
   // and the screen reader reads the middle card's position.
@@ -275,7 +266,8 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     backgroundColor: 'rgba(217,180,90,0.6)',
-    boxShadow: '0 0 90px 70px rgba(217,180,90,0.45)',
+    // Kept small enough to fade out fully inside the wheel's box, so it never looks cut off.
+    boxShadow: '0 0 70px 24px rgba(217,180,90,0.4)',
   },
   card: { position: 'absolute', top: TOP, width: CARD_W, height: CARD_H },
   cardInner: {
