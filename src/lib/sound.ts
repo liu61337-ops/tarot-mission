@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 /**
- * Short sound effects (synthesized in scripts/make-sounds.py). Mirrors lib/haptics:
+ * Short sound effects (sources are listed in README.md). Mirrors lib/haptics:
  * every call is fire-and-forget and never throws. Plays even when the phone's silent switch is on
  * (use the in-app ♪ button to mute), and mixes with any music the user is playing.
  */
