@@ -32,6 +32,17 @@ export function setDevFlag(k: DevFlag, value: boolean) {
   listeners.forEach((l) => l());
 }
 
+let failNextDeckLoad = false;
+/** Make only the next deck request fail, so "Try again" then succeeds (for filming the error state). */
+export function failDeckOnce() {
+  failNextDeckLoad = __DEV__;
+}
+export function takeDeckFailure() {
+  const fail = failNextDeckLoad;
+  failNextDeckLoad = false;
+  return fail;
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => {

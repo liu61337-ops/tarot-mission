@@ -92,6 +92,7 @@ const en = {
   deckLoadError: "Couldn't load the deck",
   discovered: (found: number, total: number) => `${found} of ${total} cards discovered`,
   offlineDeckBanner: 'Offline: showing the saved deck.',
+  serverBanner: "Can't reach the tarot server right now: using the saved deck.",
   drawnA11y: ', drawn',
   notDrawnA11y: ', not drawn yet',
 
@@ -196,6 +197,8 @@ const en = {
   devClearCache: 'Delete saved deck (cache)',
   devClearedCache: 'Saved deck deleted. Restart the app or reload the deck to test a first launch.',
   devReload: 'Reload deck now',
+  devDemo: 'Play loading → error → recovery',
+  devDemoHint: 'Opens Deck as if this were the first launch and the tarot server failed once. Then tap “Try again” and it works. Your collection is not touched.',
   devActive: (names: string) => `Dev test mode: ${names}`,
   devAllOff: 'Turn all off',
   titleDev: 'Test error states',
@@ -322,6 +325,7 @@ const zh: Strings = {
   deckLoadError: '無法載入牌組',
   discovered: (found, total) => `已發現 ${found} / ${total} 張牌`,
   offlineDeckBanner: '離線中：顯示已儲存的牌組。',
+  serverBanner: '目前連不上塔羅伺服器：使用已儲存的牌組。',
   drawnA11y: '，已抽過',
   notDrawnA11y: '，還沒抽過',
 
@@ -420,6 +424,8 @@ const zh: Strings = {
   devClearCache: '刪除已儲存的牌組（快取）',
   devClearedCache: '已刪除儲存的牌組。重新開啟 App 或重新載入牌組，就能測試第一次啟動的情況。',
   devReload: '立即重新載入牌組',
+  devDemo: '播放：載入中 → 錯誤 → 恢復',
+  devDemoHint: '打開牌組頁，模擬第一次啟動時塔羅伺服器出錯一次。接著點「再試一次」就會成功。不會動到你的收藏。',
   devActive: (names) => `開發測試模式：${names}`,
   devAllOff: '全部關閉',
   titleDev: '測試錯誤狀態',

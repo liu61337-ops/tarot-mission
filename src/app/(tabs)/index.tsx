@@ -224,7 +224,7 @@ export default function TodayScreen() {
         <Chip label={t.modeDrawOnly} selected={mode === 'draw-only'} onPress={() => changeMode('draw-only')} hint={t.a11y.modeHint} />
       </View>
 
-      {cardsStatus === 'cached' ? <Banner text={t.offlineBanner} /> : null}
+      {cardsStatus === 'cached' ? <Banner text={isOffline || cardsError === 'offline' ? t.offlineBanner : t.serverBanner} /> : null}
 
       {!todayEntry && !revealing ? (
         <>

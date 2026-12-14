@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -6,7 +7,7 @@ import { Banner, Body, Button } from '@/components/ui';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
 import { useT } from '@/i18n';
-import { setDevFlag, useDevFlags, type DevFlag } from '@/lib/dev-flags';
+import { failDeckOnce, setDevFlag, useDevFlags, type DevFlag } from '@/lib/dev-flags';
 
 const ORDER: DevFlag[] = ['offline', 'apiError', 'slow', 'locationDenied', 'cameraDenied'];
 
@@ -14,7 +15,7 @@ const ORDER: DevFlag[] = ['offline', 'apiError', 'slow', 'locationDenied', 'came
 export default function DevScreen() {
   const { t } = useT();
   const flags = useDevFlags();
-  const { reloadCards, cardsStatus } = useStore();
+  const { reloadCards, reloadFromScratch, cardsStatus } = useStore();
   const [notice, setNotice] = useState<string>();
 
   if (!__DEV__) return null;
@@ -22,6 +23,16 @@ export default function DevScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Body muted>{t.devIntro}</Body>
+      <Button
+        label={t.devDemo}
+        onPress={async () => {
+          ORDER.forEach((k) => setDevFlag(k, false));
+          failDeckOnce();
+          await reloadFromScratch();
+          router.dismissTo('/deck');
+        }}
+      />
+      <Text style={styles.desc}>{t.devDemoHint}</Text>
       {ORDER.map((k) => {
         const [title, desc] = t.devFlags[k];
         return (

@@ -1,4 +1,4 @@
-import { devFlag } from '@/lib/dev-flags';
+import { devFlag, takeDeckFailure } from '@/lib/dev-flags';
 
 /** Why a request failed, so screens can show a translated, friendly message. */
 export type NetErrorCode = 'offline' | 'timeout' | 'server' | 'bad-data';
@@ -25,7 +25,10 @@ export async function fetchJson<T>(url: string, opts: { timeoutMs?: number; sour
     await sleep(timeoutMs);
     throw new NetError('timeout', 'Simulated slow network');
   }
-  if (opts.source === 'tarot' && devFlag('apiError')) throw new NetError('server', 'Simulated HTTP 500');
+  if (opts.source === 'tarot' && (takeDeckFailure() || devFlag('apiError'))) {
+    await sleep(2500); // long enough to see the loading state
+    throw new NetError('server', 'Simulated HTTP 500');
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

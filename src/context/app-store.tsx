@@ -17,7 +17,7 @@ import { loadDevFlags, useDevFlags } from '@/lib/dev-flags';
 import { preloadSounds, setSoundEnabled } from '@/lib/sound';
 import { errorCode, type NetErrorCode } from '@/lib/net';
 import { deletePhoto } from '@/lib/photos';
-import { fetchAllCards, loadCachedCards, suitOf, type Card, type Suit } from '@/lib/tarot-api';
+import { clearCachedCards, fetchAllCards, loadCachedCards, suitOf, type Card, type Suit } from '@/lib/tarot-api';
 import type { Weather } from '@/lib/weather';
 
 export type Mode = 'mission' | 'draw-only';
@@ -57,6 +57,8 @@ type Store = {
   cardsError?: NetErrorCode;
   isOffline: boolean;
   reloadCards: () => void;
+  /** Dev panel only: forget the deck and load it again, like a first launch. Saved entries are kept. */
+  reloadFromScratch: () => Promise<void>;
   cardById: (id: string) => Card | undefined;
   makeEntryFor: (card: Card, reversed: boolean) => Entry;
   lang: Lang;
@@ -153,6 +155,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setCardsStatus('loading');
     loadCards().then(applyCards);
   }, [applyCards]);
+
+  const reloadFromScratch = useCallback(async () => {
+    await clearCachedCards();
+    setCards([]);
+    reloadCards();
+  }, [reloadCards]);
 
   // Initial load (status already starts as 'loading'). Dev test switches load first so "offline at launch" can be simulated.
   useEffect(() => {
@@ -253,6 +261,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       cardsError,
       isOffline,
       reloadCards,
+      reloadFromScratch,
       cardById,
       makeEntryFor,
       lang,
@@ -262,7 +271,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       soundOn,
       setSoundOn,
     }),
-    [hydrated, mode, setMode, entries, todayEntry, addEntry, updateEntry, deleteEntry, cards, cardsStatus, cardsError, isOffline, reloadCards, cardById, makeEntryFor, lang, setLang, seenAchievements, markAchievementsSeen, soundOn, setSoundOn],
+    [hydrated, mode, setMode, entries, todayEntry, addEntry, updateEntry, deleteEntry, cards, cardsStatus, cardsError, isOffline, reloadCards, reloadFromScratch, cardById, makeEntryFor, lang, setLang, seenAchievements, markAchievementsSeen, soundOn, setSoundOn],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

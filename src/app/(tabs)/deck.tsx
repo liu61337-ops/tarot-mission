@@ -44,7 +44,7 @@ export default function DeckScreen() {
           <Text style={styles.summary}>
             {t.discovered(found.size, cards.length)}
           </Text>
-          {cardsStatus === 'cached' ? <Banner text={t.offlineDeckBanner} /> : null}
+          {cardsStatus === 'cached' ? <Banner text={isOffline || cardsError === 'offline' ? t.offlineDeckBanner : t.serverBanner} /> : null}
         </View>
       }
       renderItem={({ item }) => {

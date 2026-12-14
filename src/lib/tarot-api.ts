@@ -35,6 +35,8 @@ export async function loadCachedCards(): Promise<Card[] | null> {
   return raw ? (JSON.parse(raw) as Card[]) : null;
 }
 
+export const clearCachedCards = () => AsyncStorage.removeItem(CACHE_KEY);
+
 const SUIT_ORDER: Suit[] = ['major', 'wands', 'cups', 'swords', 'pentacles'];
 
 export function suitOf(card: Pick<Card, 'type' | 'suit'>): Suit {
