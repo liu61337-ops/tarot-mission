@@ -86,7 +86,7 @@ Scan the QR code in the terminal with a phone on the same Wi-Fi. If it can't con
 | --- | --- |
 | Card faces | Rider-Waite-Smith deck illustrated by Pamela Colman Smith (1909), public domain, loaded from [Wikimedia Commons](https://commons.wikimedia.org) |
 | Card back | Original design for this app, drawn with AI-assisted code (`scripts/make-card-back.py`) |
-| App icon and splash image | Default artwork from the Expo project template |
+| App icon and splash image | Original design based on the card back, drawn with AI-assisted code (`scripts/make-icons.swift`) |
 
 ### Sounds
 
