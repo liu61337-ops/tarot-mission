@@ -76,9 +76,6 @@ export default function TodayScreen() {
       sound.reveal();
       // The card flips without moving focus, so tell screen-reader users which card they drew.
       AccessibilityInfo.announceForAccessibility(t.a11y.revealed(cardName(card.name_short, card.name, lang), reversed));
-      // If this draw unlocks an achievement, play its sound after the reveal chime.
-      const unlockedNow = getAchievements([entry, ...store.entries]).find((a) => a.unlocked && !store.seenAchievements.includes(a.id));
-      if (unlockedNow) setTimeout(() => sound.achievement(unlockedNow.id), 900);
     } finally {
       setDrawing(false);
       setRevealing(false);
@@ -149,7 +146,6 @@ export default function TodayScreen() {
   const swap = () => {
     if (!todayEntry?.mission) return;
     const next = (todayEntry.swapIndex ?? 0) + 1;
-    sound.swap();
     haptics.touch();
     store.updateEntry(todayEntry.id, {
       swapIndex: next,

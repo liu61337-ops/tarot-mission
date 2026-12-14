@@ -3,7 +3,7 @@ Prepare a downloaded sound effect for the app (macOS).
 
     python3 scripts/prepare-sound.py <input audio file> <slot> [max_seconds]
 
-slot = shuffle | pick | flip | chime | swap | stamp | achievement
+slot = shuffle | pick | flip | chime
 Writes assets/sounds/<slot>.wav: mono 44.1 kHz 16-bit, silence trimmed from both ends,
 a short fade-out, and the peak normalized to -2 dB so every sound plays at a similar level.
 Uses macOS `afconvert` to decode mp3/m4a/wav/aiff/caf.
@@ -15,9 +15,10 @@ import sys
 import tempfile
 import wave
 
-SLOTS = {'shuffle', 'pick', 'flip', 'chime', 'swap', 'stamp', 'achievement'}
+SLOTS = {'shuffle', 'pick', 'flip', 'chime'}
 SR = 44100
-THRESHOLD = 10 ** (-45 / 20)   # anything quieter than -45 dB counts as silence
+START_DB = -45  # before the sound: anything quieter than this counts as silence
+END_DB = -60    # after it: quieter still, so a chime's ring-out isn't cut short
 PEAK = 10 ** (-2 / 20)
 
 src, slot = sys.argv[1], sys.argv[2]
@@ -36,11 +37,11 @@ with tempfile.TemporaryDirectory() as tmp:
 xs = [s / 32768 for s in struct.unpack(f'<{len(data) // 2}h', data)]
 
 # trim silence (keep 5 ms before the first sound so the attack isn't clipped)
-loud = [i for i, x in enumerate(xs) if abs(x) > THRESHOLD]
+loud = [i for i, x in enumerate(xs) if abs(x) > 10 ** (START_DB / 20)]
 if not loud:
     sys.exit('The file seems to be silent.')
 start = max(0, loud[0] - int(SR * 0.005))
-end = loud[-1] + 1
+end = max(i for i, x in enumerate(xs) if abs(x) > 10 ** (END_DB / 20)) + 1
 xs = xs[start:end]
 if max_s and len(xs) > SR * max_s:
     xs = xs[: int(SR * max_s)]

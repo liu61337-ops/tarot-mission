@@ -38,10 +38,11 @@ xattr -w 'com.apple.fileprovider.ignore#P' 1 node_modules
 
 ## Sound effects
 
-Files live in `assets/sounds/` (one per moment: shuffle, pick, flip, chime, swap, stamp, achievement).
+Files live in `assets/sounds/` (one per moment: shuffle, pick, flip, chime).
 
 - **pick**: "Taking Playing Card 2" by oxidvideos (Pixabay, Pixabay Content License).
 - **shuffle**: recorded for this app by its author on a phone (real cards being shuffled), cleaned up with `python3 scripts/clean-recording.py <recording>` (EQ, volume leveling, seamless loop). It loops while the phone is shaking.
-- All other sounds: synthesized for this app with `scripts/make-sounds.py`.
+- **chime**: "New Notification 014" by Universfield (Pixabay, Pixabay Content License).
+- **flip**: synthesized for this app with `scripts/make-sounds.py`.
 
 To swap in a downloaded sound: `python3 scripts/prepare-sound.py <file> <slot>`. It converts the file to mono WAV, trims silence, adds a short fade and normalizes the volume.

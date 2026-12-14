@@ -21,12 +21,10 @@ import { cardName, useT } from '@/i18n';
 import { devFlag, useDevFlags } from '@/lib/dev-flags';
 import { haptics } from '@/lib/haptics';
 import { deletePhoto, savePhoto } from '@/lib/photos';
-import { getAchievements } from '@/lib/progress';
-import { sound } from '@/lib/sound';
 
 export default function CompleteMissionScreen() {
   const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
-  const { entries, updateEntry, seenAchievements } = useStore();
+  const { entries, updateEntry } = useStore();
   const { t, lang } = useT();
   const devCameraTest = useDevFlags().cameraDenied;
   const entry = entries.find((e) => e.id === id);
@@ -67,12 +65,8 @@ export default function CompleteMissionScreen() {
       const patch = { photoUri, note: note.trim() || undefined, completedAt: entry.completedAt ?? new Date().toISOString() };
       updateEntry(entry.id, patch);
       if (!entry.completedAt) {
-        // First time stamping this card: stamp sound, and the achievement sound if stamping unlocked one.
-        sound.stamp();
+        // First time stamping this card.
         haptics.reveal();
-        const after = entries.map((e) => (e.id === entry.id ? { ...e, ...patch } : e));
-        const unlockedNow = getAchievements(after).find((a) => a.unlocked && !seenAchievements.includes(a.id));
-        if (unlockedNow) setTimeout(() => sound.achievement(unlockedNow.id), 700);
       }
       router.back();
     } catch (e) {

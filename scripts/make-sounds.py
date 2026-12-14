@@ -53,7 +53,12 @@ def finish(xs, peak_db=-6.0, fade_ms=8):
     g = (10 ** (peak_db / 20)) / m
     return [x * g for x in xs]
 
+# The other sounds are now real recordings (see README), so don't overwrite them.
+KEEP = {"flip"}
+
 def write(name, xs, peak_db=-6.0):
+    if name not in KEEP:
+        return
     xs = finish(xs, peak_db)
     with wave.open(f"{OUT}/{name}.wav", "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
