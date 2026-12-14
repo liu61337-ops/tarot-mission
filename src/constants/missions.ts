@@ -5,7 +5,7 @@ import type { WeatherKind } from '@/lib/weather';
 /** One small, offline mission per weather version. "neutral" works anywhere, any weather. */
 type MissionSet = Record<WeatherKind, string>;
 
-/** Hand-written missions for the 22 Major Arcana, keyed by API id (ar00–ar21). */
+/** Missions for the 22 Major Arcana, keyed by API id (ar00–ar21). */
 export const MAJOR_MISSIONS: Record<string, MissionSet> = {
   ar00: {
     outdoor: 'Walk a route you have never taken on campus and photograph one thing you find.',
@@ -142,7 +142,7 @@ export const MAJOR_MISSIONS: Record<string, MissionSet> = {
 };
 
 /**
- * Hand-written missions for the 56 Minor Arcana, based on each card's meaning.
+ * Missions for the 56 Minor Arcana, based on each card's meaning.
  * Order in each tuple: [outdoor, indoor, night, neutral].
  */
 const MINOR: Record<string, [string, string, string, string]> = {
