@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { LangToggle } from '@/components/lang-toggle';
 import { SoundToggle } from '@/components/sound-toggle';
 import { Colors, Fonts } from '@/constants/theme';
+import { SIDEBAR_WIDTH, useLayout } from '@/hooks/use-layout';
 import { useT } from '@/i18n';
 
 function TabIcon({ glyph, color }: { glyph: string; color: string }) {
@@ -17,13 +18,20 @@ function TabIcon({ glyph, color }: { glyph: string; color: string }) {
 
 export default function TabLayout() {
   const { t } = useT();
+  const { sidebar } = useLayout();
   return (
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: Colors.background },
         headerTitleStyle: { fontFamily: Fonts?.serif, color: Colors.text },
         headerShadowVisible: false,
-        tabBarStyle: { backgroundColor: Colors.surface, borderTopColor: Colors.border },
+        // Phones and small tablets: tab bar at the bottom. Wide screens: the same tabs down the left side.
+        tabBarPosition: sidebar ? 'left' : 'bottom',
+        tabBarVariant: sidebar ? 'material' : 'uikit',
+        tabBarLabelPosition: sidebar ? 'below-icon' : undefined,
+        tabBarStyle: sidebar
+          ? { backgroundColor: Colors.surface, borderRightColor: Colors.border, width: SIDEBAR_WIDTH, minWidth: SIDEBAR_WIDTH }
+          : { backgroundColor: Colors.surface, borderTopColor: Colors.border },
         tabBarActiveTintColor: Colors.gold,
         tabBarInactiveTintColor: Colors.muted,
         headerRight: () => (

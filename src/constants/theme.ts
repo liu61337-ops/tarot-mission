@@ -22,6 +22,9 @@ export const Fonts = Platform.select({
   default: { sans: 'normal', serif: 'serif', mono: 'monospace' },
 });
 
+/** Detail screens: a centred column that stops growing at a comfortable reading width. */
+export const Column = { width: '100%', maxWidth: 640, alignSelf: 'center' } as const;
+
 export const Spacing = {
   one: 4,
   two: 8,

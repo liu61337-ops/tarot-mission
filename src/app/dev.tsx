@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Banner, Body, Button } from '@/components/ui';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Column, Fonts, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
 import { useT } from '@/i18n';
 import { failDeckOnce, setDevFlag, useDevFlags, type DevFlag } from '@/lib/dev-flags';
@@ -67,7 +67,7 @@ export default function DevScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.three, paddingBottom: 60 },
+  container: { ...Column, padding: Spacing.four, gap: Spacing.three, paddingBottom: 60 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

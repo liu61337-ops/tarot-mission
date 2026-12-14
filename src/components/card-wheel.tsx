@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedReaction,
@@ -18,32 +18,53 @@ import { Colors } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { haptics } from '@/lib/haptics';
 
-const CARD_W = 62;
-const CARD_H = CARD_W * 1.72;
-const RADIUS = 520; // the wheel's centre sits this far below each card's centre
-const STEP = 2.7; // degrees between neighbouring cards
-const TOP = 96; // room above the arc for the chosen card to rise
-const HEIGHT = TOP + CARD_H + 90;
 const CENTER_LIFT = 18; // how far the middle card rises above the arc
 const CENTER_GROW = 0.12; // and how much bigger it gets
-const VISIBLE_DEG = 48; // cards further round than this are off screen
 const toDeg = 180 / Math.PI;
 
-/** Rotation that puts the nearest card exactly in the middle. */
-const snapRotation = (r: number, count: number) => {
+/**
+ * The wheel's measurements for a given screen width. Phones get a tight arc; on wider screens the
+ * cards are bigger and the circle is larger, so the arc reaches both edges without falling off the bottom.
+ */
+function wheelGeometry(width: number) {
+  const cardW = width >= 700 ? 84 : 62;
+  const cardH = cardW * 1.72;
+  const drop = 90; // how far the arc may fall between the middle and the edges of the screen
+  // Distance from each card's centre down to the wheel's centre.
+  const radius = Math.max(520, (width / 2) ** 2 / (2 * drop) + drop / 2);
+  const spacing = cardW * 0.395; // distance between neighbouring cards along the arc
+  const top = cardW * 1.55; // room above the arc for the chosen card to rise
+  return {
+    cardW,
+    cardH,
+    radius,
+    spacing,
+    step: (spacing / radius) * toDeg, // the same distance as an angle
+    top,
+    height: top + cardH + drop,
+    // Cards further round than this are off screen.
+    visibleDeg: Math.min(48, Math.asin(Math.min(1, (width / 2 + cardH) / radius)) * toDeg),
+  };
+}
+
+// The wheel's position is counted in cards, not degrees, so it stays on the same card if the window is resized.
+
+/** Position that puts the nearest card exactly in the middle. */
+const snapPosition = (r: number, count: number) => {
   'worklet';
   const mid = (count - 1) / 2;
-  const i = Math.max(0, Math.min(count - 1, Math.round(mid - r / STEP)));
-  return (mid - i) * STEP;
+  return mid - Math.max(0, Math.min(count - 1, Math.round(mid - r)));
 };
 
-/** How much a card at angle `a` counts as the middle one: 1 = exactly in the middle, 0 = a neighbour. */
-const closeness = (a: number) => {
+/** How much a card `d` places from the middle counts as the middle one: 1 = exactly there, 0 = a neighbour. */
+const closeness = (d: number) => {
   'worklet';
-  return Math.max(0, 1 - Math.abs(a) / (STEP * 0.9));
+  return Math.max(0, 1 - Math.abs(d) / 0.9);
 };
 
 type Props = {
+  /** Space available for the wheel. */
+  width: number;
   /** Number of cards on the wheel (the whole deck). */
   count: number;
   /** Index of the chosen card, or null while choosing. */
@@ -64,11 +85,12 @@ const rand = (i: number, salt: number) => {
  * All the face-down cards on a wide arc. Swipe left/right to turn it, tap a card to choose it.
  * A shake shuffle gathers the cards into a messy pile and deals them back out.
  */
-export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Props) {
+export function CardWheel({ width, count, picked, onSelect, shuffleKey, disabled }: Props) {
   const { t } = useT();
-  const { width } = useWindowDimensions();
-  const maxRot = ((count - 1) / 2) * STEP;
-  const rot = useSharedValue(snapRotation(0, count)); // wheel rotation in degrees
+  const geo = useMemo(() => wheelGeometry(width), [width]);
+  const { cardW, cardH, radius, step, top, visibleDeg, spacing } = geo;
+  const maxRot = (count - 1) / 2;
+  const rot = useSharedValue(snapPosition(0, count)); // how many cards the wheel is turned by
   const gather = useSharedValue(1); // 0 = spread on the arc, 1 = piled in the middle (starts piled, then deals out)
   const [center, setCenter] = useState(Math.round((count - 1) / 2));
   const lastTick = useRef(0);
@@ -81,7 +103,7 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
   // Shuffle: pile up, toss, pile up again, then deal back out (and recentre).
   useEffect(() => {
     if (shuffleKey === 0) return;
-    rot.set(withTiming(snapRotation(0, count), { duration: 500 }));
+    rot.set(withTiming(snapPosition(0, count), { duration: 500 }));
     gather.set(
       withSequence(
         withTiming(1, { duration: 280 }),
@@ -103,7 +125,7 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
     }
   }, []);
   useAnimatedReaction(
-    () => Math.min(count - 1, Math.max(0, Math.round(-rot.get() / STEP + (count - 1) / 2))),
+    () => Math.min(count - 1, Math.max(0, Math.round(-rot.get() + (count - 1) / 2))),
     (idx, prev) => {
       if (prev !== null && idx !== prev) scheduleOnRN(onCenterChange, idx);
     },
@@ -115,13 +137,13 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
     failOffsetY: [-14, 14],
     onUpdate: (e) => {
       'worklet';
-      rot.set(Math.max(-maxRot, Math.min(maxRot, rot.get() + (e.changeX / RADIUS) * toDeg)));
+      rot.set(Math.max(-maxRot, Math.min(maxRot, rot.get() + e.changeX / spacing)));
     },
     onDeactivate: (e) => {
       'worklet';
       // Momentum: carry on in the flick direction, then settle with one card exactly in the middle.
-      const v = (e.velocityX / RADIUS) * toDeg;
-      const target = snapRotation(Math.max(-maxRot, Math.min(maxRot, rot.get() + v * 0.35)), count);
+      const v = e.velocityX / spacing;
+      const target = snapPosition(Math.max(-maxRot, Math.min(maxRot, rot.get() + v * 0.35)), count);
       rot.set(withSpring(target, { velocity: v, damping: 22, stiffness: 140 }));
     },
   });
@@ -129,7 +151,7 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
   // Tap: work out which card is under the finger from its angle around the wheel's centre.
   // (One tap gesture for the whole wheel, competing with the swipe, so a swipe never counts as a tap.)
   const cx = width / 2;
-  const pivotY = TOP + CARD_H / 2 + RADIUS;
+  const pivotY = top + cardH / 2 + radius;
   const mid = (count - 1) / 2;
   const tap = useTapGesture({
     enabled: !disabled && picked === null,
@@ -143,15 +165,16 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
 
       // Each card overlaps the one to its left, so go from right to left and take the first card
       // that is really under the finger (the middle one is a little bigger and higher).
-      const from = Math.min(count - 1, Math.ceil((angle - rot.get()) / STEP + mid) + 2);
+      const from = Math.min(count - 1, Math.ceil(angle / step - rot.get() + mid) + 2);
       for (let i = from; i >= Math.max(0, from - 6); i--) {
-        const a = (i - mid) * STEP + rot.get();
-        if (Math.abs(a) > VISIBLE_DEG) continue;
-        const c = closeness(a);
+        const d = i - mid + rot.get();
+        const a = d * step;
+        if (Math.abs(a) > visibleDeg) continue;
+        const c = closeness(d);
         const half = (1 + CENTER_GROW * c) / 2;
         const x = dist * Math.sin((angle - a) / toDeg);
-        const y = dist * Math.cos((angle - a) / toDeg) - RADIUS - CENTER_LIFT * c;
-        if (Math.abs(x) <= CARD_W * half && Math.abs(y) <= CARD_H * half) {
+        const y = dist * Math.cos((angle - a) / toDeg) - radius - CENTER_LIFT * c;
+        if (Math.abs(x) <= cardW * half && Math.abs(y) <= cardH * half) {
           scheduleOnRN(onSelect, i);
           return;
         }
@@ -160,11 +183,11 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
   });
   const gesture = useCompetingGestures(pan, tap);
 
-  const turn = (cards: number) => rot.set(withTiming(snapRotation(rot.get() - cards * STEP, count), { duration: 180 }));
+  const turn = (cards: number) => rot.set(withTiming(snapPosition(rot.get() - cards, count), { duration: 180 }));
 
   return (
     <View
-      style={[styles.wheel, { width }]}
+      style={[styles.wheel, { width, height: geo.height }]}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={t.a11y.wheelLabel(center + 1, count)}
@@ -183,7 +206,8 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
               key={i}
               index={i}
               count={count}
-              left={width / 2 - CARD_W / 2}
+              left={width / 2 - cardW / 2}
+              geo={geo}
               rot={rot}
               gather={gather}
               picked={picked}
@@ -199,6 +223,7 @@ function WheelCard({
   index,
   count,
   left,
+  geo,
   rot,
   gather,
   picked,
@@ -206,15 +231,18 @@ function WheelCard({
   index: number;
   count: number;
   left: number;
+  geo: ReturnType<typeof wheelGeometry>;
   rot: SharedValue<number>;
   gather: SharedValue<number>;
   picked: number | null;
 }) {
-  const base = (index - (count - 1) / 2) * STEP;
+  const { cardW, cardH, radius, step, top, visibleDeg } = geo;
+  const offset = index - (count - 1) / 2;
   // Where this card lands in the shuffle pile (stable per card).
   const pileX = (rand(index, 1) - 0.5) * 150;
   const pileY = -30 - rand(index, 2) * 70;
-  const pileAngle = (rand(index, 3) - 0.5) * 70;
+  const pileTilt = (rand(index, 3) - 0.5) * 70;
+  const pileAngle = pileTilt * (520 / radius); // the pile stays the same width on a bigger wheel
 
   const lift = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -235,21 +263,23 @@ function WheelCard({
   }, [picked, index, lift, scale, straighten, fade]);
 
   const style = useAnimatedStyle(() => {
-    const a = base + rot.get();
+    const d = offset + rot.get();
+    const a = d * step;
     const g = gather.get();
     const s = straighten.get();
-    const onArc = Math.abs(a) < VISIBLE_DEG;
+    const onArc = Math.abs(a) < visibleDeg;
     // The middle card rises and grows a little, but stays tucked in its place in the deck.
-    const c = closeness(a) * (1 - g) * (1 - s);
+    const c = closeness(d) * (1 - g) * (1 - s);
     const angle = (a * (1 - g) + pileAngle * g) * (1 - s);
     return {
       opacity: (onArc || g > 0.05 ? 1 : 0) * fade.get(),
       zIndex: picked === index ? 1000 : index,
       transform: [
         { translateX: pileX * g * (1 - s) },
-        { translateY: RADIUS },
+        { translateY: radius },
         { rotate: `${angle}deg` },
-        { translateY: -RADIUS + pileY * g * (1 - s) - CENTER_LIFT * c + lift.get() },
+        { translateY: -radius + pileY * g * (1 - s) - CENTER_LIFT * c + lift.get() },
+        { rotate: `${(pileTilt - pileAngle) * g * (1 - s)}deg` },
         { scale: scale.get() + CENTER_GROW * c },
       ],
     };
@@ -259,11 +289,11 @@ function WheelCard({
   const lightStyle = useAnimatedStyle(() => {
     // Off while the cards are piled up; the small bounce as they settle doesn't make it flicker.
     const spread = Math.max(0, 1 - Math.max(0, gather.get() - 0.1) * 4);
-    return { opacity: closeness(base + rot.get()) * spread * (1 - straighten.get()) };
+    return { opacity: closeness(offset + rot.get()) * spread * (1 - straighten.get()) };
   });
 
   return (
-    <Animated.View style={[styles.card, { left }, style]} pointerEvents="none">
+    <Animated.View style={[styles.card, { left, top, width: cardW, height: cardH }, style]} pointerEvents="none">
       <Animated.View style={[styles.halo, lightStyle]} />
       <View style={styles.cardInner}>
         <CardBack />
@@ -273,11 +303,9 @@ function WheelCard({
   );
 }
 
-export const WHEEL_HEIGHT = HEIGHT;
-
 const styles = StyleSheet.create({
-  wheel: { height: HEIGHT, overflow: 'hidden', alignSelf: 'center' },
-  card: { position: 'absolute', top: TOP, width: CARD_W, height: CARD_H },
+  wheel: { overflow: 'hidden', alignSelf: 'center' },
+  card: { position: 'absolute' },
   // Light behind the card...
   halo: {
     ...StyleSheet.absoluteFill,

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TarotCard } from '@/components/tarot-card';
 import { Body, StateMessage, Title } from '@/components/ui';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Column, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
 import { prettyDate } from '@/lib/dates';
 import { cardKeywordsZh, localeOf, nameOf, useT } from '@/i18n';
@@ -95,7 +95,7 @@ function Section({ label, text, muted }: { label: string; text: string; muted?: 
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.four, paddingBottom: 60 },
+  container: { ...Column, padding: Spacing.four, gap: Spacing.four, paddingBottom: 60 },
   suit: { color: Colors.muted, fontSize: 14 },
   label: { color: Colors.gold, letterSpacing: 2, fontSize: 12, fontWeight: '700' },
   row: {

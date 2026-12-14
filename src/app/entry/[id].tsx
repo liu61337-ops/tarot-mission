@@ -4,7 +4,7 @@ import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-nativ
 
 import { TarotCard } from '@/components/tarot-card';
 import { Body, Button, StateMessage, Title } from '@/components/ui';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Column, Fonts, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
 import { prettyDate } from '@/lib/dates';
 import { missionText } from '@/constants/missions';
@@ -100,8 +100,8 @@ export default function EntryDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.four, paddingBottom: 60 },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: 16 },
+  container: { ...Column, padding: Spacing.four, gap: Spacing.four, paddingBottom: 60 },
+  photo: { width: '100%', maxWidth: 420, alignSelf: 'center', aspectRatio: 1, borderRadius: 16 },
   header: { flexDirection: 'row', gap: Spacing.three, alignItems: 'center' },
   meta: { color: Colors.muted, fontSize: 13 },
   label: { color: Colors.gold, letterSpacing: 2, fontSize: 12, fontWeight: '700' },

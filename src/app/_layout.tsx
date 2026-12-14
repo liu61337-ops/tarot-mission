@@ -18,6 +18,9 @@ const theme = {
   },
 };
 
+// Opening a detail page directly (a web refresh or a shared link) still gets a back button to the tabs.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

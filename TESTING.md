@@ -18,3 +18,15 @@ How each failure is handled, and how to test it. In a development build, open **
 | 10 | Language | Switch to 中文 and repeat any test above | Every message above appears in Traditional Chinese | Pass |
 
 Tested in the Expo web build at phone size (375×812). Shake, the real camera and GPS can only be checked on a phone in Expo Go.
+
+## Responsive web layout
+
+Run `npx expo start --web` and resize the browser window. Checked in the browser on Dec 13:
+
+| Size | Navigation | Today | Collection | Deck |
+| --- | --- | --- | --- | --- |
+| Phone, 375 px | Tabs at the bottom | Card above the mission | 2 columns, calendar full width | 4 columns |
+| Tablet, 768 px | Tabs at the bottom | Larger cards on the wheel | 3 columns | 6 columns |
+| Desktop, 1280 px | Tabs down the left side | Wheel reaches both edges; card beside the mission | 4 columns, calendar beside the stats | 8 columns |
+
+Detail pages stay in a centred column (640 px at most) so lines don't get too long to read.

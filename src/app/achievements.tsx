@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Column, Fonts, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
 import { useT } from '@/i18n';
 import { getAchievements, getStreaks } from '@/lib/progress';
@@ -64,7 +64,7 @@ export default function AchievementsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.two, paddingBottom: 60 },
+  container: { ...Column, padding: Spacing.four, gap: Spacing.two, paddingBottom: 60 },
   header: { gap: 4, marginBottom: Spacing.two },
   count: { fontFamily: Fonts?.serif, fontSize: 26, fontWeight: '700', color: Colors.text },
   sub: { fontSize: 13, color: Colors.muted },

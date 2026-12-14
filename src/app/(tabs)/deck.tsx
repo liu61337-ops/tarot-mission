@@ -1,20 +1,21 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TarotCard } from '@/components/tarot-card';
 import { Banner, StateMessage } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
+import { MAX_LIST_WIDTH, useLayout } from '@/hooks/use-layout';
 import { nameOf, useT } from '@/i18n';
 
-const COLUMNS = 4;
 
 export default function DeckScreen() {
   const { cards, cardsStatus, cardsError, entries, isOffline, reloadCards } = useStore();
-  const { width } = useWindowDimensions();
+  const { bySize, tileWidth } = useLayout();
+  const columns = bySize(4, 6, 8);
   const { t, lang } = useT();
-  const cardWidth = (Math.min(width, 600) - Spacing.three * 2 - Spacing.two * (COLUMNS - 1)) / COLUMNS;
+  const cardWidth = tileWidth(columns, Spacing.two);
 
   const found = useMemo(() => new Set(entries.map((e) => e.cardId)), [entries]);
 
@@ -36,7 +37,8 @@ export default function DeckScreen() {
     <FlatList
       data={cards}
       keyExtractor={(c) => c.name_short}
-      numColumns={COLUMNS}
+      key={columns} // a list can't change its column count in place
+      numColumns={columns}
       columnWrapperStyle={{ gap: Spacing.two }}
       contentContainerStyle={styles.list}
       ListHeaderComponent={
@@ -69,7 +71,7 @@ export default function DeckScreen() {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: Spacing.three, gap: Spacing.three },
+  list: { width: '100%', maxWidth: MAX_LIST_WIDTH, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   summary: { color: Colors.muted, fontSize: 13 },
   name: { color: Colors.muted, fontSize: 11, textAlign: 'center' },
 });

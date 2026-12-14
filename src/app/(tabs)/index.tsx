@@ -16,6 +16,7 @@ import { haptics } from '@/lib/haptics';
 import { sound } from '@/lib/sound';
 import { getAchievements, getStreaks } from '@/lib/progress';
 import { setDevFlag, useDevFlags, type DevFlag } from '@/lib/dev-flags';
+import { useLayout } from '@/hooks/use-layout';
 import { useShake } from '@/hooks/use-shake';
 import { shortMeaning } from '@/lib/tarot-api';
 import { getTodayWeather, WEATHER_ICON } from '@/lib/weather';
@@ -34,6 +35,7 @@ function shuffledOrder() {
 
 export default function TodayScreen() {
   const store = useStore();
+  const { wide, contentWidth } = useLayout();
   const { hydrated, mode, setMode, todayEntry, cards, cardsStatus, cardsError, isOffline } = store;
   const { t, lang } = useT();
   const devFlags = useDevFlags();
@@ -236,6 +238,7 @@ export default function TodayScreen() {
           </View>
           <CardWheel
             count={DECK_SIZE}
+            width={contentWidth}
             picked={pickedIndex}
             onSelect={pick}
             shuffleKey={shuffleKey}
@@ -266,122 +269,126 @@ export default function TodayScreen() {
           </View>
         </>
       ) : (
-        <Animated.View entering={revealing ? ZoomIn.duration(400) : undefined}>
-          <TarotCard
-            cardId={todayEntry?.cardId}
-            name={displayName}
-            reversed={todayEntry?.reversed}
-            faceUp={!!todayEntry}
-            width={210}
-          />
-        </Animated.View>
-      )}
-
-      {!todayEntry ? (
-        revealing ? (
-          <Body muted style={styles.centerText}>
-            {mode === 'mission' ? t.readingSky : t.revealing}
-          </Body>
-        ) : null
-      ) : (
-        <View style={styles.center}>
-          <Title style={styles.centerText}>{displayName}</Title>
-          {todayEntry.reversed ? <Text style={styles.reversedTag}>{t.reversed}</Text> : null}
-          {meaning ? <Body style={styles.centerText}>{meaning}</Body> : null}
-          <Pressable
-            onPress={() => router.push({ pathname: '/card/[id]', params: { id: todayEntry.cardId } })}
-            style={styles.linkTarget}
-            accessibilityRole="link"
-            accessibilityLabel={t.readFull.replace(' ›', '')}
-            accessibilityHint={t.a11y.readMeaningHint}>
-            <Text style={styles.link}>{t.readFull}</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {newAch.length ? (
-        <View style={styles.achBanner} accessibilityRole="summary">
-          <View style={styles.achBadge}>
-            <Text style={styles.achBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityElementsHidden importantForAccessibility="no">
-              {newAch[0].mark}
-            </Text>
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.achLabel} numberOfLines={1}>
-              {t.unlockedBanner.toUpperCase()}
-            </Text>
-            <Text style={styles.achTitle}>
-              {t.ach[newAch[0].id][0]}
-              {newAch.length > 1 ? ` · ${t.moreUnlocked(newAch.length - 1)}` : ''}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => router.push('/achievements')}
-            accessibilityRole="button"
-            accessibilityHint={t.a11y.achievementsHint}
-            style={styles.achAction}>
-            <Text style={styles.link}>{t.view}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => store.markAchievementsSeen(newAch.map((a) => a.id))}
-            accessibilityRole="button"
-            accessibilityLabel={t.dismiss}
-            hitSlop={10}
-            style={styles.achAction}>
-            <Text style={styles.achClose}>×</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {showMission ? (
-        <View style={styles.missionBox}>
-          <View style={styles.missionHeader}>
-            <Text style={styles.missionLabel}>{t.todaysMission}</Text>
-            {todayEntry.weather ? (
-              <Text style={styles.weather}>
-                {WEATHER_ICON[todayEntry.weather.kind]} {weatherLabel(todayEntry.weather, t)}
-              </Text>
-            ) : null}
-          </View>
-          {todayEntry.mission ? (
-            <Text style={styles.missionText}>{mission}</Text>
-          ) : drawing ? (
-            <Body muted>{t.checkingWeather}</Body>
-          ) : (
-            // Drawn in Draw-only mode: offer to make today's mission now.
-            <Button label={t.getMission} onPress={() => changeMode('mission')} hint={t.a11y.getMissionHint} />
-          )}
-          {todayEntry.weatherNote ? <Banner text={weatherNoteText(todayEntry.weatherNote, t) ?? ''} /> : null}
-
-          {todayEntry.completedAt ? (
-            <Pressable
-              style={styles.stamped}
-              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: todayEntry.id } })}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.missionStamped.replace('✓ ', '')}${todayEntry.note ? `. ${todayEntry.note}` : ''}`}
-              accessibilityHint={t.a11y.openEntryHint}>
-              {todayEntry.photoUri ? <Image source={{ uri: todayEntry.photoUri }} style={styles.thumb} /> : null}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.stampText}>{t.missionStamped}</Text>
-                {todayEntry.note ? <Body muted>“{todayEntry.note}”</Body> : null}
+        // Phone: card on top, details below. Wide screens: side by side.
+        <View style={[styles.result, wide && styles.resultWide]}>
+          <Animated.View entering={revealing ? ZoomIn.duration(400) : undefined}>
+            <TarotCard
+              cardId={todayEntry?.cardId}
+              name={displayName}
+              reversed={todayEntry?.reversed}
+              faceUp={!!todayEntry}
+              width={wide ? 280 : 210}
+            />
+          </Animated.View>
+          <View style={[styles.details, wide && styles.detailsWide]}>
+            {!todayEntry ? (
+              revealing ? (
+                <Body muted style={styles.centerText}>
+                  {mode === 'mission' ? t.readingSky : t.revealing}
+                </Body>
+              ) : null
+            ) : (
+              <View style={styles.center}>
+                <Title style={styles.centerText}>{displayName}</Title>
+                {todayEntry.reversed ? <Text style={styles.reversedTag}>{t.reversed}</Text> : null}
+                {meaning ? <Body style={styles.centerText}>{meaning}</Body> : null}
+                <Pressable
+                  onPress={() => router.push({ pathname: '/card/[id]', params: { id: todayEntry.cardId } })}
+                  style={styles.linkTarget}
+                  accessibilityRole="link"
+                  accessibilityLabel={t.readFull.replace(' ›', '')}
+                  accessibilityHint={t.a11y.readMeaningHint}>
+                  <Text style={styles.link}>{t.readFull}</Text>
+                </Pressable>
               </View>
-            </Pressable>
-          ) : todayEntry.mission ? (
-            <View style={styles.missionActions}>
-              <Button
-                label={t.complete}
-                hint={t.a11y.completeHint}
-                onPress={() => router.push({ pathname: '/complete', params: { id: todayEntry.id } })}
-                style={{ flex: 1 }}
-              />
-              <Button label={t.swap} variant="ghost" onPress={swap} hint={t.a11y.swapHint} />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+            )}
 
-      {todayEntry ? <Text style={styles.streak}>{t.streakDay(streak)}</Text> : null}
-      {todayEntry ? <Body muted style={styles.centerText}>{t.comeBack}</Body> : null}
+            {newAch.length ? (
+              <View style={styles.achBanner} accessibilityRole="summary">
+                <View style={styles.achBadge}>
+                  <Text style={styles.achBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2} accessibilityElementsHidden importantForAccessibility="no">
+                    {newAch[0].mark}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.achLabel} numberOfLines={1}>
+                    {t.unlockedBanner.toUpperCase()}
+                  </Text>
+                  <Text style={styles.achTitle}>
+                    {t.ach[newAch[0].id][0]}
+                    {newAch.length > 1 ? ` · ${t.moreUnlocked(newAch.length - 1)}` : ''}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => router.push('/achievements')}
+                  accessibilityRole="button"
+                  accessibilityHint={t.a11y.achievementsHint}
+                  style={styles.achAction}>
+                  <Text style={styles.link}>{t.view}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => store.markAchievementsSeen(newAch.map((a) => a.id))}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.dismiss}
+                  hitSlop={10}
+                  style={styles.achAction}>
+                  <Text style={styles.achClose}>×</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {showMission ? (
+              <View style={styles.missionBox}>
+                <View style={styles.missionHeader}>
+                  <Text style={styles.missionLabel}>{t.todaysMission}</Text>
+                  {todayEntry.weather ? (
+                    <Text style={styles.weather}>
+                      {WEATHER_ICON[todayEntry.weather.kind]} {weatherLabel(todayEntry.weather, t)}
+                    </Text>
+                  ) : null}
+                </View>
+                {todayEntry.mission ? (
+                  <Text style={styles.missionText}>{mission}</Text>
+                ) : drawing ? (
+                  <Body muted>{t.checkingWeather}</Body>
+                ) : (
+                  // Drawn in Draw-only mode: offer to make today's mission now.
+                  <Button label={t.getMission} onPress={() => changeMode('mission')} hint={t.a11y.getMissionHint} />
+                )}
+                {todayEntry.weatherNote ? <Banner text={weatherNoteText(todayEntry.weatherNote, t) ?? ''} /> : null}
+
+                {todayEntry.completedAt ? (
+                  <Pressable
+                    style={styles.stamped}
+                    onPress={() => router.push({ pathname: '/entry/[id]', params: { id: todayEntry.id } })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.missionStamped.replace('✓ ', '')}${todayEntry.note ? `. ${todayEntry.note}` : ''}`}
+                    accessibilityHint={t.a11y.openEntryHint}>
+                    {todayEntry.photoUri ? <Image source={{ uri: todayEntry.photoUri }} style={styles.thumb} /> : null}
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.stampText}>{t.missionStamped}</Text>
+                      {todayEntry.note ? <Body muted>“{todayEntry.note}”</Body> : null}
+                    </View>
+                  </Pressable>
+                ) : todayEntry.mission ? (
+                  <View style={styles.missionActions}>
+                    <Button
+                      label={t.complete}
+                      hint={t.a11y.completeHint}
+                      onPress={() => router.push({ pathname: '/complete', params: { id: todayEntry.id } })}
+                      style={{ flex: 1 }}
+                    />
+                    <Button label={t.swap} variant="ghost" onPress={swap} hint={t.a11y.swapHint} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
+            {todayEntry ? <Text style={styles.streak}>{t.streakDay(streak)}</Text> : null}
+            {todayEntry ? <Body muted style={styles.centerText}>{t.comeBack}</Body> : null}
+          </View>
+        </View>
+      )}
 
       {todayEntry ? (
         <Pressable onPress={resetToday} style={styles.devReset} accessibilityRole="button" accessibilityLabel={t.devReset}>
@@ -396,6 +403,10 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   container: { padding: Spacing.four, gap: Spacing.four, alignItems: 'center', paddingBottom: 60 },
   modeRow: { flexDirection: 'row', gap: Spacing.two },
+  result: { width: '100%', maxWidth: 560, alignItems: 'center', gap: Spacing.four },
+  resultWide: { flexDirection: 'row', maxWidth: 900, alignItems: 'flex-start', justifyContent: 'center', gap: 48, paddingTop: Spacing.four },
+  details: { width: '100%', alignItems: 'center', gap: Spacing.four },
+  detailsWide: { flex: 1, width: undefined, minHeight: 280 * 1.72, justifyContent: 'center' },
   center: { alignItems: 'center', gap: Spacing.two, width: '100%' },
   centerText: { textAlign: 'center' },
   wheelActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 
 import { Banner, Body, Button, StateMessage } from '@/components/ui';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Column, Fonts, Spacing } from '@/constants/theme';
 import { useStore } from '@/context/app-store';
 import { missionText } from '@/constants/missions';
 import { cardName, useT } from '@/i18n';
@@ -129,10 +129,13 @@ export default function CompleteMissionScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.four, gap: Spacing.three, paddingBottom: 60 },
+  container: { ...Column, padding: Spacing.four, gap: Spacing.three, paddingBottom: 60 },
   label: { color: Colors.gold, letterSpacing: 2, fontSize: 12, fontWeight: '700' },
   mission: { fontFamily: Fonts?.serif, color: Colors.text, fontSize: 22, lineHeight: 30 },
   photoBox: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
     aspectRatio: 1,
     borderRadius: 16,
     borderWidth: 1,
