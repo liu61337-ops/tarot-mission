@@ -38,6 +38,8 @@ export type Entry = {
   photoUri?: string;
   note?: string;
   completedAt?: string;
+  /** Photo and note not saved yet, kept so they survive leaving the screen or closing the app. */
+  draft?: { note: string; photoUri?: string };
 };
 
 export type CardsStatus = 'loading' | 'ready' | 'cached' | 'error';
@@ -225,6 +227,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setEntries((prev) => {
       const target = prev.find((e) => e.id === id);
       deletePhoto(target?.photoUri);
+      if (target?.draft?.photoUri !== target?.photoUri) deletePhoto(target?.draft?.photoUri);
       return prev.filter((e) => e.id !== id);
     });
   }, []);

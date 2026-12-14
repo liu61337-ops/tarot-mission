@@ -15,7 +15,7 @@ import {
 
 import { Banner, Body, Button, StateMessage } from '@/components/ui';
 import { Colors, Column, Fonts, Spacing } from '@/constants/theme';
-import { useStore } from '@/context/app-store';
+import { useStore, type Entry } from '@/context/app-store';
 import { missionText } from '@/constants/missions';
 import { cardName, useT } from '@/i18n';
 import { devFlag, useDevFlags } from '@/lib/dev-flags';
@@ -24,17 +24,57 @@ import { deletePhoto, savePhoto } from '@/lib/photos';
 
 export default function CompleteMissionScreen() {
   const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
-  const { entries, updateEntry } = useStore();
-  const { t, lang } = useT();
-  const devCameraTest = useDevFlags().cameraDenied;
+  const { entries, hydrated } = useStore();
+  const { t } = useT();
   const entry = entries.find((e) => e.id === id);
 
-  const [photo, setPhoto] = useState<string | undefined>(entry?.photoUri);
-  const [note, setNote] = useState(entry?.note ?? '');
-  const [permMessage, setPermMessage] = useState<string>();
-  const [saving, setSaving] = useState(false);
-
+  // The form starts from the saved entry, so wait until saved data has loaded.
+  if (!hydrated) return <StateMessage loading title={t.openingCollection} />;
   if (!entry) return <StateMessage icon="?" title={t.entryNotFound} />;
+  return <CompleteForm key={entry.id} entry={entry} edit={!!edit} />;
+}
+
+function CompleteForm({ entry, edit }: { entry: Entry; edit: boolean }) {
+  const { updateEntry } = useStore();
+  const { t, lang } = useT();
+  const devCameraTest = useDevFlags().cameraDenied;
+
+  const [photo, setPhoto] = useState<string | undefined>(entry.draft?.photoUri ?? entry.photoUri);
+  const [note, setNote] = useState(entry.draft?.note ?? entry.note ?? '');
+  const [restored, setRestored] = useState(!!entry.draft); // opened with a draft from last time
+  const [permMessage, setPermMessage] = useState<string>();
+
+  /** Save the unfinished photo/note right away, so closing the app can't lose them. */
+  const keepDraft = (nextNote: string, nextPhoto?: string) => {
+    const changed = nextNote !== (entry.note ?? '') || nextPhoto !== entry.photoUri;
+    // On the web a picked photo only exists until the page reloads, so only the note is kept.
+    const photoUri = nextPhoto?.startsWith('blob:') ? undefined : nextPhoto;
+    updateEntry(entry.id, { draft: changed ? { note: nextNote, photoUri } : undefined });
+  };
+
+  const changeNote = (text: string) => {
+    setNote(text);
+    keepDraft(text, photo);
+  };
+
+  const changePhoto = async (tempUri: string) => {
+    try {
+      const uri = await savePhoto(tempUri, entry.id);
+      if (photo !== entry.photoUri) deletePhoto(photo); // replaced an earlier unsaved photo
+      setPhoto(uri);
+      keepDraft(note, uri);
+    } catch (e) {
+      setPermMessage(t.saveFailed(e instanceof Error ? e.message : '?'));
+    }
+  };
+
+  const discardDraft = () => {
+    if (photo !== entry.photoUri) deletePhoto(photo);
+    setPhoto(entry.photoUri);
+    setNote(entry.note ?? '');
+    setRestored(false);
+    updateEntry(entry.id, { draft: undefined });
+  };
 
   const takePhoto = async () => {
     setPermMessage(undefined);
@@ -44,36 +84,27 @@ export default function CompleteMissionScreen() {
       return;
     }
     const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!res.canceled) setPhoto(res.assets[0].uri);
+    if (!res.canceled) await changePhoto(res.assets[0].uri);
   };
 
   const pickPhoto = async () => {
     setPermMessage(undefined);
     // The system photo picker doesn't need a library permission on recent iOS/Android.
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!res.canceled) setPhoto(res.assets[0].uri);
+    if (!res.canceled) await changePhoto(res.assets[0].uri);
   };
 
-  const save = async () => {
-    setSaving(true);
-    try {
-      let photoUri = entry.photoUri;
-      if (photo && photo !== entry.photoUri) {
-        photoUri = await savePhoto(photo, entry.id);
-        deletePhoto(entry.photoUri);
-      }
-      const patch = { photoUri, note: note.trim() || undefined, completedAt: entry.completedAt ?? new Date().toISOString() };
-      updateEntry(entry.id, patch);
-      if (!entry.completedAt) {
-        // First time stamping this card.
-        haptics.reveal();
-      }
-      router.back();
-    } catch (e) {
-      setPermMessage(t.saveFailed(e instanceof Error ? e.message : '?'));
-    } finally {
-      setSaving(false);
-    }
+  const save = () => {
+    // The photo was already copied into the app's own folder when it was picked.
+    if (photo !== entry.photoUri) deletePhoto(entry.photoUri);
+    updateEntry(entry.id, {
+      photoUri: photo,
+      note: note.trim() || undefined,
+      completedAt: entry.completedAt ?? new Date().toISOString(),
+      draft: undefined,
+    });
+    if (!entry.completedAt) haptics.reveal(); // first time stamping this card
+    router.back();
   };
 
   return (
@@ -81,6 +112,13 @@ export default function CompleteMissionScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{cardName(entry.cardId, entry.cardName, lang).toUpperCase()}</Text>
         <Text style={styles.mission}>{missionText(entry, lang) ?? t.reflect}</Text>
+
+        {restored ? (
+          <View style={{ gap: Spacing.two }}>
+            <Banner text={t.draftRestored} />
+            <Button label={t.draftDiscard} variant="ghost" onPress={discardDraft} />
+          </View>
+        ) : null}
 
         <View style={styles.photoBox}>
           {photo ? (
@@ -106,7 +144,7 @@ export default function CompleteMissionScreen() {
 
         <TextInput
           value={note}
-          onChangeText={setNote}
+          onChangeText={changeNote}
           placeholder={t.notePlaceholder}
           placeholderTextColor={Colors.muted}
           maxLength={120}
@@ -118,9 +156,9 @@ export default function CompleteMissionScreen() {
 
         <Button
           hint={t.a11y.stampHint}
-          label={saving ? t.saving : edit ? t.saveChanges : t.stampCard}
+          label={edit ? t.saveChanges : t.stampCard}
           onPress={save}
-          disabled={saving || (!photo && !note.trim())}
+          disabled={!photo && !note.trim()}
         />
         {!photo && !note.trim() ? <Body muted style={{ textAlign: 'center' }}>{t.addPhotoOrNote}</Body> : null}
       </ScrollView>

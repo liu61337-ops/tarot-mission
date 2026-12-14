@@ -139,10 +139,11 @@ const en = {
   notePlaceholder: 'One line about how it went…',
   noteA11y: 'Note',
   photoA11y: 'Mission photo',
-  saving: 'Saving…',
   saveChanges: 'Save changes',
   stampCard: 'Stamp this card ✓',
   addPhotoOrNote: 'Add a photo or a note to finish.',
+  draftRestored: 'Your unsaved draft is back.',
+  draftDiscard: 'Discard draft',
 
   // Screen reader labels and hints
   a11y: {
@@ -369,10 +370,11 @@ const zh: Strings = {
   notePlaceholder: '用一句話記下過程…',
   noteA11y: '筆記',
   photoA11y: '任務照片',
-  saving: '儲存中…',
   saveChanges: '儲存變更',
   stampCard: '為這張牌蓋章 ✓',
   addPhotoOrNote: '加上照片或筆記就能完成。',
+  draftRestored: '已恢復你還沒儲存的草稿。',
+  draftDiscard: '捨棄草稿',
 
   a11y: {
     chooseCard: (n, total) => `第 ${n} 張牌，共 ${total} 張`,
