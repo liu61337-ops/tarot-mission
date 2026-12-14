@@ -2,6 +2,23 @@
 
 DMD 3440 final project. Shake to draw a daily tarot card, get a small weather-aware mission, then stamp it with a photo and a note.
 
+## Open it on a phone
+
+1. Install **Expo Go** (it must support SDK 58).
+2. Scan this code with the iPhone camera, or with the scanner inside Expo Go on Android:
+
+<img src="docs/expo-go-qr.png" width="220" alt="QR code that opens Tarot Mission in Expo Go">
+
+Or open this link on the phone:
+
+```
+exp://u.expo.dev/1fb00b94-1d5a-4328-a15d-2c7aaef25a7b?channel-name=production&runtime-version=exposdk:58.0.0
+```
+
+In Expo Go, turn off **Shake to show developer menu**, otherwise shaking may open the menu instead of shuffling.
+
+To publish a new version to the same link: `npx eas-cli@latest update --channel production --environment production --message "What changed"`
+
 ## Run it
 
 ```bash

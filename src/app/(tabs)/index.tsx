@@ -390,7 +390,7 @@ export default function TodayScreen() {
         </View>
       )}
 
-      {todayEntry ? (
+      {__DEV__ && todayEntry ? (
         <Pressable onPress={resetToday} style={styles.devReset} accessibilityRole="button" accessibilityLabel={t.devReset}>
           <Text style={styles.devResetText}>{t.devReset}</Text>
         </Pressable>
