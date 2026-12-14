@@ -249,7 +249,7 @@ function WheelCard({
   return (
     <Animated.View style={[styles.card, { left }, style]} pointerEvents="none">
       <View style={styles.cardInner}>
-        <CardBack size={CARD_W} />
+        <CardBack />
       </View>
     </Animated.View>
   );

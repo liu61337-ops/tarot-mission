@@ -26,6 +26,7 @@ Scan the QR code with Expo Go. In Expo Go, turn off **Shake to show developer me
 - **Saved data:** A Context in `src/context/app-store.tsx` holds today's draw, the collection, and the chosen mode in AsyncStorage. Photos are copied into the app's document folder (`src/lib/photos.ts`).
 - **Missions:** Hand-written for the 22 Major Arcana, each with outdoor, indoor, night, and any-weather versions. Minor Arcana use a mission based on their suit. See `src/constants/missions.ts`.
 - **Card art:** Pamela Colman Smith's 1909 Rider-Waite-Smith scans (public domain), loaded from Wikimedia Commons.
+- **Card back:** original design for this app (moon phases around a star), drawn with AI-assisted code in `scripts/make-card-back.py`.
 - **Dev tool:** "Dev: reset today" on the Today screen clears today's draw so you can demo the draw again.
 
 ## Note on iCloud

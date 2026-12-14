@@ -48,7 +48,7 @@ export function TarotCard({ cardId, name, reversed, faceUp = true, width = 220, 
       accessibilityRole="image"
       accessibilityLabel={faceUp && name ? `${name}${reversed ? ', reversed' : ''}` : 'Face-down tarot card'}>
       <Animated.View style={[styles.face, styles.back, backStyle]}>
-        <CardBack size={width} />
+        <CardBack />
       </Animated.View>
       <Animated.View style={[styles.face, styles.front, frontStyle]}>
         {showFallback ? (
@@ -78,18 +78,15 @@ export function TarotCard({ cardId, name, reversed, faceUp = true, width = 220, 
   );
 }
 
-export function CardBack({ size }: { size: number }) {
+/** One picture for the whole back, so the design scales evenly at any card size. */
+export function CardBack() {
   return (
-    <View style={styles.backInner}>
-      <View style={styles.backBorder}>
-        <Text style={[styles.backStar, { fontSize: size * 0.28 }]} maxFontSizeMultiplier={1}>
-          ✦
-        </Text>
-        <Text style={[styles.backMoon, { fontSize: size * 0.12 }]} maxFontSizeMultiplier={1}>
-          ☾ ✧ ☽
-        </Text>
-      </View>
-    </View>
+    <Image
+      source={require('@/assets/images/card-back.png')}
+      style={styles.image}
+      contentFit="fill"
+      accessible={false}
+    />
   );
 }
 
@@ -109,16 +106,4 @@ const styles = StyleSheet.create({
   reversed: { transform: [{ rotate: '180deg' }] },
   dim: { opacity: 0.35 },
   dimOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(14,11,31,0.55)' },
-  backInner: { flex: 1, padding: 10, backgroundColor: '#211A45' },
-  backBorder: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: Colors.gold,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  backStar: { color: Colors.gold, fontFamily: Fonts?.serif },
-  backMoon: { color: Colors.goldSoft, letterSpacing: 4 },
 });
