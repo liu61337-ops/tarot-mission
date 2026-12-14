@@ -23,6 +23,8 @@ To publish a new version to the same link: `npx eas-cli@latest update --channel 
 
 https://tarot-mission.expo.app works on phones and computers with nothing to install. The browser version has no shake to shuffle (use the Shuffle button) and no in-app camera (choose a photo instead). Draws, notes and photos are saved in that browser only.
 
+<img src="docs/web-qr.png" width="220" alt="QR code that opens the web version of Tarot Mission">
+
 To publish a new web version: `npx expo export -p web && npx eas-cli@latest deploy --prod --environment production`
 
 ## Run it
