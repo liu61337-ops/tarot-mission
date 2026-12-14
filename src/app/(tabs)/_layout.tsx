@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { LangToggle } from '@/components/lang-toggle';
 import { SoundToggle } from '@/components/sound-toggle';
@@ -31,7 +31,12 @@ export default function TabLayout() {
         tabBarLabelPosition: sidebar ? 'below-icon' : undefined,
         tabBarStyle: sidebar
           ? { backgroundColor: Colors.surface, borderRightColor: Colors.border, width: SIDEBAR_WIDTH, minWidth: SIDEBAR_WIDTH }
-          : { backgroundColor: Colors.surface, borderTopColor: Colors.border },
+          : {
+              backgroundColor: Colors.surface,
+              borderTopColor: Colors.border,
+              // The web's default bar is too short and cuts off the labels.
+              ...(Platform.OS === 'web' ? { height: 62, paddingBottom: 6 } : null),
+            },
         tabBarActiveTintColor: Colors.gold,
         tabBarInactiveTintColor: Colors.muted,
         headerRight: () => (
