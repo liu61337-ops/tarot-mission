@@ -24,6 +24,8 @@ const RADIUS = 520; // the wheel's centre sits this far below each card's centre
 const STEP = 2.7; // degrees between neighbouring cards
 const TOP = 96; // room above the arc for the chosen card to rise
 const HEIGHT = TOP + CARD_H + 90;
+const CENTER_LIFT = 22; // how far the middle card rises above the arc
+const CENTER_GROW = 0.18; // and how much bigger it gets
 const VISIBLE_DEG = 48; // cards further round than this are off screen
 const toDeg = 180 / Math.PI;
 
@@ -33,6 +35,12 @@ const snapRotation = (r: number, count: number) => {
   const mid = (count - 1) / 2;
   const i = Math.max(0, Math.min(count - 1, Math.round(mid - r / STEP)));
   return (mid - i) * STEP;
+};
+
+/** How much a card at angle `a` counts as the middle one: 1 = exactly in the middle, 0 = a neighbour. */
+const closeness = (a: number) => {
+  'worklet';
+  return Math.max(0, 1 - Math.abs(a) / (STEP * 0.9));
 };
 
 type Props = {
@@ -138,11 +146,27 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
       const dx = e.x - cx;
       const dy = pivotY - e.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < RADIUS - CARD_H / 2 - 30 || dist > RADIUS + CARD_H / 2 + 10) return; // not on a card
       const angle = Math.atan2(dx, dy) * toDeg;
-      const i = Math.round((angle - rot.get()) / STEP + mid);
-      if (i < 0 || i >= count) return;
-      if (Math.abs((i - mid) * STEP + rot.get()) > VISIBLE_DEG) return;
+
+      // The middle card is raised, bigger and on top of its neighbours, so check it first.
+      const ci = Math.max(0, Math.min(count - 1, Math.round(mid - rot.get() / STEP)));
+      const ca = (ci - mid) * STEP + rot.get();
+      const c = closeness(ca);
+      const half = (1 + CENTER_GROW * c) / 2;
+      const localX = dist * Math.sin((angle - ca) / toDeg);
+      const localY = dist * Math.cos((angle - ca) / toDeg) - RADIUS - CENTER_LIFT * c;
+      if (Math.abs(localX) <= CARD_W * half && Math.abs(localY) <= CARD_H * half) {
+        scheduleOnRN(onSelect, ci);
+        return;
+      }
+
+      // Otherwise it's the top card under the finger: each card overlaps the one to its left,
+      // so that's the last card whose left edge is at or before the finger.
+      if (dist < RADIUS - CARD_H / 2 - 10 || dist > RADIUS + CARD_H / 2 + 10) return; // not on a card
+      const halfWidthDeg = Math.asin(CARD_W / 2 / dist) * toDeg;
+      const i = Math.min(count - 1, Math.floor((angle - rot.get() + halfWidthDeg) / STEP + mid));
+      const a = (i - mid) * STEP + rot.get();
+      if (i < 0 || angle > a + halfWidthDeg || Math.abs(a) > VISIBLE_DEG) return;
       scheduleOnRN(onSelect, i);
     },
   });
@@ -151,6 +175,25 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
   const turn = (cards: number) => rot.set(withTiming(snapRotation(rot.get() - cards * STEP, count), { duration: 180 }));
 
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.get(), transform: [{ scale: 0.8 + glow.get() * 0.4 }] }));
+
+  // Gold light around the middle card. It follows whichever card is nearest the middle while turning.
+  const halo = useSharedValue(1);
+  useEffect(() => {
+    halo.set(withTiming(picked === null ? 1 : 0, { duration: 200 }));
+  }, [picked, halo]);
+  const haloStyle = useAnimatedStyle(() => {
+    const a = rot.get() - snapRotation(rot.get(), count);
+    const c = closeness(a);
+    return {
+      opacity: c * Math.max(0, 1 - gather.get() * 3) * halo.get(),
+      transform: [
+        { translateY: RADIUS },
+        { rotate: `${a}deg` },
+        { translateY: -RADIUS - CENTER_LIFT * c },
+        { scale: 1 + CENTER_GROW * c },
+      ],
+    };
+  });
 
   return (
     <View
@@ -180,6 +223,7 @@ export function CardWheel({ count, picked, onSelect, shuffleKey, disabled }: Pro
               picked={picked}
             />
           ))}
+          <Animated.View style={[styles.card, styles.halo, { left: width / 2 - CARD_W / 2 }, haloStyle]} pointerEvents="none" />
         </View>
       </GestureDetector>
     </View>
@@ -230,18 +274,19 @@ function WheelCard({
     const g = gather.get();
     const s = straighten.get();
     const onArc = Math.abs(a) < VISIBLE_DEG;
-    // The middle card sits a little higher so you can see which one is selected.
-    const centerLift = -18 * Math.max(0, 1 - Math.abs(a) / (STEP * 0.9));
+    // The middle card rises, grows and comes to the front so you can see which one is selected.
+    const c = closeness(a) * (1 - g) * (1 - s);
+    const isCenter = Math.abs(a) <= STEP / 2 && g < 0.5;
     const angle = (a * (1 - g) + pileAngle * g) * (1 - s);
     return {
       opacity: (onArc || g > 0.05 ? 1 : 0) * fade.get(),
-      zIndex: picked === index ? 1000 : index,
+      zIndex: picked === index ? 1000 : isCenter ? 500 : index,
       transform: [
         { translateX: pileX * g * (1 - s) },
         { translateY: RADIUS },
         { rotate: `${angle}deg` },
-        { translateY: -RADIUS + (centerLift * (1 - g) + pileY * g) * (1 - s) + lift.get() },
-        { scale: scale.get() },
+        { translateY: -RADIUS + pileY * g * (1 - s) - CENTER_LIFT * c + lift.get() },
+        { scale: scale.get() + CENTER_GROW * c },
       ],
     };
   });
@@ -270,6 +315,12 @@ const styles = StyleSheet.create({
     boxShadow: '0 0 70px 24px rgba(217,180,90,0.4)',
   },
   card: { position: 'absolute', top: TOP, width: CARD_W, height: CARD_H },
+  halo: {
+    zIndex: 499, // above the other cards, just behind the middle one
+    borderRadius: 7,
+    backgroundColor: Colors.gold,
+    boxShadow: '0 0 6px 2px rgba(242,223,166,0.75), 0 0 26px 8px rgba(217,180,90,0.55)',
+  },
   cardInner: {
     flex: 1,
     borderRadius: 7,
