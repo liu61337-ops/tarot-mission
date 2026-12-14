@@ -47,9 +47,7 @@ function CompleteForm({ entry, edit }: { entry: Entry; edit: boolean }) {
   /** Save the unfinished photo/note right away, so closing the app can't lose them. */
   const keepDraft = (nextNote: string, nextPhoto?: string) => {
     const changed = nextNote !== (entry.note ?? '') || nextPhoto !== entry.photoUri;
-    // On the web a picked photo only exists until the page reloads, so only the note is kept.
-    const photoUri = nextPhoto?.startsWith('blob:') ? undefined : nextPhoto;
-    updateEntry(entry.id, { draft: changed ? { note: nextNote, photoUri } : undefined });
+    updateEntry(entry.id, { draft: changed ? { note: nextNote, photoUri: nextPhoto } : undefined });
   };
 
   const changeNote = (text: string) => {
