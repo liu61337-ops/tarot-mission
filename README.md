@@ -120,7 +120,7 @@ The project started from the Expo app template (MIT, see [LICENSE](LICENSE)), wh
 
 ## AI assistance
 
-This app was built with **Claude Code** (Anthropic), an AI coding assistant.
+The author designed and directed this app, and used **Claude Code** (Anthropic), an AI coding assistant, to build it.
 
 **What AI did**
 - Wrote most of the code from the author's prompts, and fixed bugs the author reported.
