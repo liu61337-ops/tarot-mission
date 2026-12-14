@@ -58,9 +58,8 @@ add('<defs><radialGradient id="sky" cx="50%" cy="50%" r="62%"><stop offset="0" s
     '<stop offset="0.5" stop-color="#231D55"/><stop offset="1" stop-color="#120E30"/></radialGradient></defs>')
 add(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
 
-# frame
+# one frame only: a second line looks busy when the cards overlap in the deck
 add(f'<rect x="26" y="26" width="{W - 52}" height="{H - 52}" rx="34" fill="none" stroke="{GOLD}" stroke-width="7"/>')
-add(f'<rect x="44" y="44" width="{W - 88}" height="{H - 88}" rx="22" fill="none" stroke="{DIM}" stroke-width="2.5"/>')
 
 
 def half():
@@ -69,11 +68,11 @@ def half():
     for sx in (1, -1):
         add(f'<g transform="translate({CX} 0) scale({sx} 1) translate({-CX} 0)">')
         for r, w in ((52, 3.5), (78, 2.5), (104, 3.5)):
-            add(f'<path d="M{44 + r},44 A{r},{r} 0 0 1 44,{44 + r}" fill="none" stroke="{GOLD}" stroke-width="{w}"/>')
+            add(f'<path d="M{28 + r},28 A{r},{r} 0 0 1 28,{28 + r}" fill="none" stroke="{GOLD}" stroke-width="{w}"/>')
         for k in range(1, 6):
             a = math.radians(k * 15)
-            add(f'<line x1="{44 + 80 * math.cos(a):.1f}" y1="{44 + 80 * math.sin(a):.1f}" x2="{44 + 102 * math.cos(a):.1f}" y2="{44 + 102 * math.sin(a):.1f}" stroke="{GOLD}" stroke-width="3"/>')
-        add(f'<polygon points="{star(72, 72, 17, 5.5, 4)}" fill="{PALE}"/>')
+            add(f'<line x1="{28 + 80 * math.cos(a):.1f}" y1="{28 + 80 * math.sin(a):.1f}" x2="{28 + 102 * math.cos(a):.1f}" y2="{28 + 102 * math.sin(a):.1f}" stroke="{GOLD}" stroke-width="3"/>')
+        add(f'<polygon points="{star(62, 62, 17, 5.5, 4)}" fill="{PALE}"/>')
         add('</g>')
     # crescent holding a star, above the wheel
     add(f'<path d="M{CX - 58},138 A60,60 0 1 0 {CX + 58},138 A50,50 0 1 1 {CX - 58},138 Z" fill="{GOLD}"/>')
@@ -85,7 +84,7 @@ def half():
         x, y = random.uniform(70, W - 70), random.uniform(70, CY - 40)
         far_wheel = math.hypot(x - CX, y - CY) > 262
         far_crescent = math.hypot(x - CX, y - 150) > 92
-        far_corner = math.hypot(min(x, W - x) - 44, y - 44) > 122
+        far_corner = math.hypot(min(x, W - x) - 28, y - 28) > 122
         if far_wheel and far_crescent and far_corner and all(math.hypot(x - a, y - b) > 30 for a, b in spots):
             spots.append((x, y))
     for i, (x, y) in enumerate(spots):

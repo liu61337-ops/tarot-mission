@@ -274,8 +274,9 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 7,
     overflow: 'hidden',
+    // A dark edge separates overlapping cards; the gold frame is part of the picture.
     borderWidth: 1,
-    borderColor: Colors.goldSoft,
+    borderColor: Colors.background,
     boxShadow: '0 3px 8px rgba(0,0,0,0.45)',
   },
 });
